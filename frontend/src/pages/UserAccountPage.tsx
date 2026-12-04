@@ -1,0 +1,277 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Award, CheckCircle2, Plane, Save } from 'lucide-react';
+import { AccountSidebar } from '../components/AccountSidebar';
+import { StatusBadge } from '../components/StatusBadge';
+import { useAuth } from '../context/AuthContext';
+import { profileApi } from '../services/profileApi';
+import { reservationApi } from '../services/reservationApi';
+import { CustomerProfile, ReservationDetail } from '../types';
+import { formatDateOnly, formatDateTime } from '../utils/formatters';
+
+export const UserAccountPage: React.FC = () => {
+  const { refreshUser } = useAuth();
+  const [profile, setProfile] = useState<CustomerProfile | null>(null);
+  const [upcoming, setUpcoming] = useState<ReservationDetail[]>([]);
+  const [form, setForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    address: '',
+    sex: 'Male',
+    age: 30,
+    preferredCardNumber: '',
+  });
+
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    profileApi.getProfile().then((p) => {
+      setProfile(p);
+      setForm({
+        firstName: p.firstName,
+        lastName: p.lastName,
+        email: p.email,
+        phone: p.phone,
+        address: p.address,
+        sex: p.sex,
+        age: p.age,
+        preferredCardNumber: p.preferredCardNumber,
+      });
+    });
+
+    reservationApi.getMyReservations().then((list) => {
+      setUpcoming(list.filter((r) => r.status !== 'Cancelled').slice(0, 3));
+    });
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    if (!/^\d{12,19}$/.test(form.preferredCardNumber.replace(/\s+/g, ''))) {
+      setError('Preferred Credit Card Number must be 12 to 19 digits.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await profileApi.updateProfile({
+        ...form,
+        preferredCardNumber: form.preferredCardNumber.replace(/\s+/g, ''),
+      });
+      setProfile(updated);
+      await refreshUser();
+      setMessage('Your profile has been updated successfully.');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="jetly-hero-clouds min-h-[calc(100vh-180px)] py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">My Jetly Account</h1>
+
+        <div className="flex flex-col lg:flex-row gap-6">
+          <AccountSidebar />
+
+          <div className="flex-1 space-y-6">
+            {profile && (
+              <div className="jetly-card rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-6">
+                <div className="flex items-center gap-5">
+                  <div className="w-16 h-16 rounded-full bg-[#123524] text-[#e2c673] font-display text-2xl font-bold flex items-center justify-center">
+                    {profile.firstName[0]}
+                    {profile.lastName[0]}
+                  </div>
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-[#123524]">
+                      {profile.firstName} {profile.lastName}
+                    </h2>
+                    <p className="text-xs text-[#646159]">
+                      User ID: <strong>{profile.userId}</strong> &bull; {profile.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-5 py-3 rounded-2xl bg-[#123524] text-white flex items-center gap-3">
+                  <Award className="w-6 h-6 text-[#e2c673]" />
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wider text-white/75">SkyMiles Balance</span>
+                    <span className="text-xl font-bold text-[#e2c673]">{profile.skyMiles.toLocaleString()} mi</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="jetly-card rounded-3xl p-6 sm:p-8 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-xl font-bold text-[#123524]">Upcoming Flights</h3>
+                <Link to="/my-bookings" className="text-xs font-bold text-[#9c7e32] hover:underline">
+                  Manage All Bookings &rarr;
+                </Link>
+              </div>
+              {upcoming.length === 0 ? (
+                <p className="text-sm text-[#646159]">No active bookings yet. Start searching for your next trip!</p>
+              ) : (
+                <div className="space-y-3">
+                  {upcoming.map((r) => {
+                    const first = r.legs[0];
+                    const last = r.legs[r.legs.length - 1];
+                    return (
+                      <div
+                        key={r.reservationId}
+                        className="rounded-2xl border border-[#ece5d5] bg-[#faf8f3] p-4 flex flex-wrap items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 text-xs font-semibold text-[#9c7e32]">
+                            <span>{r.confirmationNumber || r.blockingNumber}</span>
+                            <StatusBadge status={r.status} />
+                          </div>
+                          <div className="font-bold text-[#123524] flex items-center gap-2">
+                            <span>{first?.originCity}</span>
+                            <Plane className="w-3.5 h-3.5 text-[#9c7e32]" />
+                            <span>{last?.destinationCity}</span>
+                          </div>
+                          {first && (
+                            <p className="text-xs text-[#5d6058]">
+                              {first.flightNumber} &bull; {formatDateOnly(first.flightDate)} &bull;{' '}
+                              {formatDateTime(first.originLocalDeparture)}
+                            </p>
+                          )}
+                        </div>
+                        <Link
+                          to={`/my-bookings?code=${encodeURIComponent(r.confirmationNumber || r.blockingNumber || '')}`}
+                          className="px-4 py-2 rounded-full jetly-gold-btn text-xs font-bold"
+                        >
+                          View Details
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="jetly-card rounded-3xl p-6 sm:p-8 space-y-5">
+              <h3 className="font-display text-xl font-bold text-[#123524]">Update Profile (SRS 3.8)</h3>
+
+              {message && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  {message}
+                </div>
+              )}
+              {error && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleSave} className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">First Name</label>
+                  <input
+                    type="text"
+                    value={form.firstName}
+                    onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Last Name</label>
+                  <input
+                    type="text"
+                    value={form.lastName}
+                    onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Phone Number</label>
+                  <input
+                    type="text"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Address</label>
+                  <input
+                    type="text"
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Sex</label>
+                  <select
+                    value={form.sex}
+                    onChange={(e) => setForm({ ...form, sex: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm bg-white"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Age</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={form.age}
+                    onChange={(e) => setForm({ ...form, age: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Preferred Credit Card Number</label>
+                  <input
+                    type="text"
+                    value={form.preferredCardNumber}
+                    onChange={(e) => setForm({ ...form, preferredCardNumber: e.target.value })}
+                    maxLength={19}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-2 flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-6 py-2.5 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+                  >
+                    <Save className="w-4 h-4" />
+                    {saving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

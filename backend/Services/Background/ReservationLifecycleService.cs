@@ -1,0 +1,102 @@
+using Ars.Api.Data;
+using Ars.Api.DTOs;
+using Ars.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ars.Api.Services.Background;
+
+public class ReservationLifecycleService : BackgroundService
+{
+    private readonly IServiceProvider _services;
+    private readonly ILogger<ReservationLifecycleService> _logger;
+
+    public ReservationLifecycleService(IServiceProvider services, ILogger<ReservationLifecycleService> logger)
+    {
+        _services = services;
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await RunLifecycleCheckAsync(stoppingToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error running ReservationLifecycleService.");
+            }
+
+            await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
+        }
+    }
+
+    public async Task<LifecycleJobResultDto> RunLifecycleCheckAsync(CancellationToken ct = default)
+    {
+        using var scope = _services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ArsDbContext>();
+
+        var policies = await db.AirlinePolicies.ToListAsync(ct);
+        var reminderDays = int.TryParse(
+            policies.FirstOrDefault(p => p.PolicyKey == "ReminderDaysBefore")?.PolicyValue,
+            out var rDays) ? rDays : 21;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var blocked = await db.Reservations
+            .Include(r => r.Customer).ThenInclude(c => c.UserAccount)
+            .Include(r => r.ReservationPassengerTypes)
+            .Include(r => r.ReservationLegs).ThenInclude(l => l.SeatInventory).ThenInclude(i => i.FlightSchedule)
+            .Where(r => r.Status == "Blocked")
+            .ToListAsync(ct);
+
+        int remindersSent = 0;
+        int autoCancelled = 0;
+
+        foreach (var res in blocked)
+        {
+            if (res.ConfirmByDate.HasValue && today > res.ConfirmByDate.Value)
+            {
+                var pax = res.ReservationPassengerTypes.Sum(p => p.Quantity);
+                foreach (var leg in res.ReservationLegs)
+                {
+                    leg.SeatInventory.AvailableSeats += pax;
+                }
+                res.Status = "Cancelled";
+                res.CancellationNumber = $"CXL-EXP{res.ReservationId:D5}";
+                autoCancelled++;
+                _logger.LogInformation("Auto-cancelled expired blocked reservation {ReservationId} ({BlockingNumber}).", res.ReservationId, res.BlockingNumber);
+                continue;
+            }
+
+            if (!res.ReminderSentAt.HasValue && res.ReservationLegs.Any())
+            {
+                var earliestDate = res.ReservationLegs.Min(l => l.SeatInventory.FlightSchedule.FlightDate);
+                var daysUntil = earliestDate.DayNumber - today.DayNumber;
+                if (daysUntil <= reminderDays)
+                {
+                    res.ReminderSentAt = DateTime.UtcNow;
+                    remindersSent++;
+                    _logger.LogInformation(
+                        "Sent 3-week confirmation reminder email to {Email} for blocking {BlockingNumber} (confirm by {ConfirmByDate}).",
+                        res.Customer.UserAccount.Email,
+                        res.BlockingNumber,
+                        res.ConfirmByDate);
+                }
+            }
+        }
+
+        if (remindersSent > 0 || autoCancelled > 0)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+
+        return new LifecycleJobResultDto
+        {
+            RemindersSent = remindersSent,
+            AutoCancelled = autoCancelled,
+            ExecutedAtUtc = DateTime.UtcNow
+        };
+    }
+}

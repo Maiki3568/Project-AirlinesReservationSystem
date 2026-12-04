@@ -1,0 +1,11 @@
+backend/bin/
+backend/obj/
+backend/appsettings.json
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+.vs/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
