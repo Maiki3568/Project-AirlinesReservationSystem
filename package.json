@@ -1,0 +1,17 @@
+{
+  "name": "airlines-reservation-system",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:backend": "dotnet run --project backend/Ars.Api.csproj --launch-profile http",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev": "concurrently -n BACKEND,FRONTEND -c green,yellow \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "build:backend": "dotnet build backend/Ars.Api.csproj",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "install:all": "npm install && npm --prefix frontend install && dotnet restore backend/Ars.Api.csproj"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

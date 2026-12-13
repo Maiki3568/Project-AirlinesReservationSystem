@@ -97,8 +97,8 @@ export const LoginRegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="jetly-hero-clouds py-12 px-4 sm:px-6 min-h-[calc(100vh-180px)] flex items-center justify-center">
-      <div className="max-w-5xl w-full jetly-card rounded-3xl overflow-hidden grid md:grid-cols-12">
+    <div className="py-8 px-4 min-h-[calc(100vh-180px)] flex items-center justify-center">
+      <div className="max-w-6xl w-full jetly-card rounded-3xl overflow-hidden grid md:grid-cols-12">
         <div className="md:col-span-5 bg-[#123524] text-white p-8 sm:p-10 flex flex-col justify-between">
           <div className="space-y-6">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#244d38] text-[#e2c673] text-xs font-semibold">

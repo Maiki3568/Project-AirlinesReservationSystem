@@ -81,6 +81,7 @@ public interface IAdminService
     Task DeleteScheduleAsync(int id);
     Task<List<SeatTierDto>> GetScheduleInventoriesAsync(int scheduleId);
     Task<SeatTierDto> UpsertScheduleInventoryAsync(int scheduleId, UpsertSeatInventoryDto dto);
+    Task<SchedulePassengersResponseDto> GetSchedulePassengersAsync(int scheduleId);
     Task<List<ReservationDetailDto>> GetAllReservationsAsync(string? search = null, string? status = null);
     Task<ReservationDetailDto> BookForCustomerAsync(AdminBookForUserDto dto);
     Task<List<AdminUserDto>> GetUsersAsync();

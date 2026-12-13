@@ -406,3 +406,44 @@ export interface LifecycleJobResult {
   autoCancelled: number;
   executedAtUtc: string;
 }
+
+export interface SchedulePassenger {
+  reservationId: number;
+  userId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  address: string;
+  bookingCode: string;
+  blockingNumber?: string | null;
+  confirmationNumber?: string | null;
+  reservationStatus: string;
+  tripType: string;
+  direction: string;
+  cabinClassName: string;
+  smokingOptionName: string;
+  passengerBreakdown: string;
+  totalPassengers: number;
+  legFareAmount: number;
+  totalAmount: number;
+  paymentStatus: string;
+  totalPaid: number;
+  cardLast4?: string | null;
+  bookingDate: string;
+}
+
+export interface SchedulePassengersResponse {
+  scheduleId: number;
+  flightNumber: string;
+  routeLabel: string;
+  flightDate: string;
+  scheduledDeparture: string;
+  scheduledArrival: string;
+  currentDeparture?: string | null;
+  currentArrival?: string | null;
+  status: string;
+  totalBookedPassengers: number;
+  totalAvailableSeats: number;
+  totalCapacitySeats: number;
+  passengers: SchedulePassenger[];
+}

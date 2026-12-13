@@ -8,8 +8,10 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    logout();
-    navigate('/');
+    navigate('/', { replace: true });
+    queueMicrotask(() => {
+      logout();
+    });
   };
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -18,9 +20,9 @@ export const Navbar: React.FC = () => {
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-[#faf8f3]/95 backdrop-blur border-b border-[#ece5d5]">
-      <div className="bg-[#f4efe4] border-b border-[#e8e0cf] text-[11px] text-[#5e5c54]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between">
+    <header className="sticky top-0 z-40 bg-[#faf8f3]/90 backdrop-blur-md border-b border-[#ece5d5]">
+      <div className="bg-[#f4efe4]/90 border-b border-[#e8e0cf] text-[11px] text-[#5e5c54]">
+        <div className="jetly-page-container h-8 flex items-center justify-between">
           <div className="flex items-center gap-5">
             <span className="flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-[#9c7e32]" />
@@ -45,7 +47,7 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="jetly-page-container h-16 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="w-9 h-9 rounded-full bg-[#123524] flex items-center justify-center text-[#d4b663] shadow-sm">
             <Plane className="w-5 h-5 -rotate-12 group-hover:rotate-0 transition-transform" />
@@ -91,8 +93,9 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-3">
           {isAuthenticated ? (
             <button
+              type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d9ceb7] text-xs font-semibold text-[#123524] hover:bg-[#f0eadc] transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d9ceb7] bg-white/80 text-xs font-semibold text-[#123524] hover:bg-[#f0eadc] transition"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out

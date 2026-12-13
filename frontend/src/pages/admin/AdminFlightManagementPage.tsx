@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Edit3, Plus, Search, Sliders, Trash2, XCircle } from 'lucide-react';
+import { Edit3, Plus, Search, Sliders, Trash2, Users, XCircle } from 'lucide-react';
 import { AdminSidebar } from '../../components/AdminSidebar';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
@@ -11,6 +11,7 @@ import {
   ReferenceData,
   RouteAdmin,
   ScheduleAdmin,
+  SchedulePassengersResponse,
   SeatTier,
 } from '../../types';
 import { formatCurrency, formatDateOnly, formatDateTime } from '../../utils/formatters';
@@ -49,6 +50,9 @@ export const AdminFlightManagementPage: React.FC = () => {
 
   const [inventorySchedule, setInventorySchedule] = useState<ScheduleAdmin | null>(null);
   const [inventories, setInventories] = useState<SeatTier[]>([]);
+  const [passengerModalSchedule, setPassengerModalSchedule] = useState<ScheduleAdmin | null>(null);
+  const [passengerManifest, setPassengerManifest] = useState<SchedulePassengersResponse | null>(null);
+  const [loadingPassengers, setLoadingPassengers] = useState(false);
   const [invForm, setInvForm] = useState({
     cabinClassId: 1,
     smokingOptionId: 2,
@@ -154,8 +158,28 @@ export const AdminFlightManagementPage: React.FC = () => {
 
   const openInventoryModal = async (s: ScheduleAdmin) => {
     setInventorySchedule(s);
-    const list = await adminApi.getScheduleInventory(s.scheduleId);
-    setInventories(list);
+    try {
+      const list = await adminApi.getScheduleInventory(s.scheduleId);
+      setInventories(list);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const openPassengersModal = async (s: ScheduleAdmin) => {
+    setPassengerModalSchedule(s);
+    setPassengerManifest(null);
+    setLoadingPassengers(true);
+    setError(null);
+    try {
+      const data = await adminApi.getSchedulePassengers(s.scheduleId);
+      setPassengerManifest(data);
+    } catch (err) {
+      setError((err as Error).message);
+      setPassengerModalSchedule(null);
+    } finally {
+      setLoadingPassengers(false);
+    }
   };
 
   const handleSaveInventory = async (e: React.FormEvent) => {
@@ -174,12 +198,15 @@ export const AdminFlightManagementPage: React.FC = () => {
   };
 
   return (
-    <div className="jetly-hero-clouds min-h-[calc(100vh-180px)] py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div>
+    <div className="min-h-[calc(100vh-180px)]">
+      <section className="jetly-poster-band">
+        <div className="jetly-page-container">
           <p className="text-xs font-bold uppercase tracking-widest text-[#9c7e32]">Operations &amp; Schedules</p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">Admin Flight Management</h1>
         </div>
+      </section>
+
+      <div className="jetly-page-container py-6 space-y-5">
 
         {notice && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-900">
@@ -333,7 +360,15 @@ export const AdminFlightManagementPage: React.FC = () => {
                               <StatusBadge status={s.status} />
                             </td>
                             <td className="py-3 pr-3 font-semibold">{s.totalAvailableSeats}</td>
-                            <td className="py-3 text-right space-x-2">
+                            <td className="py-3 text-right space-x-2.5 whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => openPassengersModal(s)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#123524] text-white hover:bg-[#194731] font-semibold"
+                              >
+                                <Users className="w-3.5 h-3.5" />
+                                Passengers
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => openInventoryModal(s)}
@@ -894,6 +929,117 @@ export const AdminFlightManagementPage: React.FC = () => {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {passengerModalSchedule && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-5xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-4 border-b border-[#efe8d8] pb-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#9c7e32]">Flight Passenger Manifest</p>
+                <h3 className="font-display text-2xl font-bold text-[#123524]">
+                  {passengerModalSchedule.flightNumber} &bull; {passengerModalSchedule.routeLabel} (
+                  {formatDateOnly(passengerModalSchedule.flightDate)})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPassengerModalSchedule(null);
+                  setPassengerManifest(null);
+                }}
+              >
+                <XCircle className="w-5 h-5 text-[#757268]" />
+              </button>
+            </div>
+
+            {loadingPassengers ? (
+              <div className="py-10 text-center text-sm text-[#646159]">Loading flight passenger manifest...</div>
+            ) : passengerManifest ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-xl bg-[#faf8f3] border border-[#e5dcc9] p-3">
+                    <span className="block text-[11px] text-[#6d6a61] uppercase font-semibold">Flight Status</span>
+                    <div className="mt-1">
+                      <StatusBadge status={passengerManifest.status} />
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#faf8f3] border border-[#e5dcc9] p-3">
+                    <span className="block text-[11px] text-[#6d6a61] uppercase font-semibold">Active Booked Pax</span>
+                    <span className="text-lg font-bold text-[#123524]">{passengerManifest.totalBookedPassengers}</span>
+                  </div>
+                  <div className="rounded-xl bg-[#faf8f3] border border-[#e5dcc9] p-3">
+                    <span className="block text-[11px] text-[#6d6a61] uppercase font-semibold">Seats Available</span>
+                    <span className="text-lg font-bold text-[#9c7e32]">
+                      {passengerManifest.totalAvailableSeats} / {passengerManifest.totalCapacitySeats}
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-[#faf8f3] border border-[#e5dcc9] p-3">
+                    <span className="block text-[11px] text-[#6d6a61] uppercase font-semibold">Total Bookings</span>
+                    <span className="text-lg font-bold text-[#123524]">{passengerManifest.passengers.length}</span>
+                  </div>
+                </div>
+
+                {passengerManifest.passengers.length === 0 ? (
+                  <div className="rounded-2xl bg-[#faf8f3] border border-[#ece5d5] p-8 text-center text-sm text-[#646159]">
+                    No passengers have booked this flight schedule yet.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#ece5d5] text-[#6d6a61] uppercase">
+                          <th className="py-2 pr-3">Passenger</th>
+                          <th className="py-2 pr-3">Contact</th>
+                          <th className="py-2 pr-3">Booking Code &amp; Seat Tier</th>
+                          <th className="py-2 pr-3">Travelers</th>
+                          <th className="py-2 pr-3">Booking Status</th>
+                          <th className="py-2 text-right">Payment</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#f2ecdf]">
+                        {passengerManifest.passengers.map((p) => (
+                          <tr key={`${p.reservationId}-${p.direction}-${p.bookingCode}`}>
+                            <td className="py-3 pr-3">
+                              <div className="font-bold text-[#123524]">{p.fullName}</div>
+                              <div className="text-[11px] text-[#6e6b62]">ID: {p.userId}</div>
+                            </td>
+                            <td className="py-3 pr-3">
+                              <div>{p.email}</div>
+                              <div className="text-[11px] text-[#6e6b62]">{p.phone}</div>
+                            </td>
+                            <td className="py-3 pr-3">
+                              <div className="font-bold text-[#123524]">
+                                {p.bookingCode} ({p.direction})
+                              </div>
+                              <div className="text-[11px] text-[#6e6b62]">
+                                {p.cabinClassName} &bull; {p.smokingOptionName}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-3">
+                              <div className="font-semibold">{p.totalPassengers} pax</div>
+                              <div className="text-[11px] text-[#6e6b62]">{p.passengerBreakdown}</div>
+                            </td>
+                            <td className="py-3 pr-3">
+                              <StatusBadge status={p.reservationStatus} />
+                            </td>
+                            <td className="py-3 text-right">
+                              <div className="font-bold text-[#9c7e32]">{p.paymentStatus}</div>
+                              <div className="text-[11px] text-[#474e48]">
+                                {formatCurrency(p.totalPaid > 0 ? p.totalPaid : p.totalAmount)}
+                                {p.cardLast4 ? ` (•••• ${p.cardLast4})` : ''}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       )}

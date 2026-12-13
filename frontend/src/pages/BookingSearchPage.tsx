@@ -74,24 +74,29 @@ export const BookingSearchPage: React.FC = () => {
   const [createdReservation, setCreatedReservation] = useState<ReservationDetail | null>(null);
 
   useEffect(() => {
-    Promise.all([flightApi.getReferenceData(), flightApi.getCities()]).then(([rd, cityList]) => {
-      setRefData(rd);
-      setCities(cityList);
-      const firstCabin = rd.cabinClasses[0]?.cabinClassId || 1;
-      const nonSmoking = rd.smokingOptions.find((s) => s.code === 'NONSMOKING')?.smokingOptionId || rd.smokingOptions[0]?.smokingOptionId || 1;
-      setCabinClassId(firstCabin);
-      setSmokingOptionId(nonSmoking);
-      const initialPax: Record<number, number> = {};
-      rd.passengerTypes.forEach((pt) => {
-        initialPax[pt.passengerTypeId] = pt.code === 'ADULT' ? 1 : 0;
-      });
-      setPaxCounts(initialPax);
+    Promise.all([flightApi.getReferenceData(), flightApi.getCities()])
+      .then(([rd, cityList]) => {
+        setRefData(rd);
+        setCities(cityList);
+        const firstCabin = rd.cabinClasses[0]?.cabinClassId || 1;
+        const nonSmoking =
+          rd.smokingOptions.find((s) => s.code === 'NONSMOKING')?.smokingOptionId ||
+          rd.smokingOptions[0]?.smokingOptionId ||
+          1;
+        setCabinClassId(firstCabin);
+        setSmokingOptionId(nonSmoking);
+        const initialPax: Record<number, number> = {};
+        rd.passengerTypes.forEach((pt) => {
+          initialPax[pt.passengerTypeId] = pt.code === 'ADULT' ? 1 : 0;
+        });
+        setPaxCounts(initialPax);
 
-      const nyc = cityList.find((c) => c.cityName === 'New York') || null;
-      const lhr = cityList.find((c) => c.cityName === 'London') || null;
-      setOriginCity(nyc);
-      setDestCity(lhr);
-    });
+        const nyc = cityList.find((c) => c.cityName === 'New York') || null;
+        const lhr = cityList.find((c) => c.cityName === 'London') || null;
+        setOriginCity(nyc);
+        setDestCity(lhr);
+      })
+      .catch((err) => setError((err as Error).message));
   }, []);
 
   const maxAdvanceDays = Number(
@@ -386,14 +391,14 @@ export const BookingSearchPage: React.FC = () => {
 
   return (
     <div>
-      <section className="jetly-hero-clouds border-b border-[#ece5d5] py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+      <section className="jetly-poster-band">
+        <div className="jetly-page-container space-y-5">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-[#9c7e32]">Jetly Flight Availability</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">Book Your Flight</h1>
           </div>
 
-          <form onSubmit={handleSearch} className="jetly-card rounded-3xl p-6 space-y-5">
+          <form onSubmit={handleSearch} className="jetly-card rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#efe8d8] pb-3">
               <div className="flex items-center gap-6">
                 <button
@@ -628,7 +633,7 @@ export const BookingSearchPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <section className="jetly-page-container py-6 space-y-5">
         {error && (
           <div className="rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm font-medium text-rose-800">
             {error}

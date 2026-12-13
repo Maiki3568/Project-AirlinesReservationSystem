@@ -5,6 +5,7 @@
     background-color: #faf8f3;
     color: #162c20;
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, .font-display {
@@ -12,10 +13,98 @@
   }
 }
 
+@keyframes jetly-plane-cruise {
+  0% {
+    transform: translate3d(-16vw, 8vh, 0) rotate(-4deg) scale(0.96);
+  }
+  50% {
+    transform: translate3d(46vw, -2vh, 0) rotate(-1deg) scale(1);
+  }
+  100% {
+    transform: translate3d(114vw, -9vh, 0) rotate(-3deg) scale(0.98);
+  }
+}
+
+@keyframes jetly-plane-secondary {
+  0% {
+    transform: translate3d(112vw, 12vh, 0) rotate(176deg) scale(0.75);
+  }
+  100% {
+    transform: translate3d(-18vw, 2vh, 0) rotate(178deg) scale(0.75);
+  }
+}
+
+@keyframes jetly-cloud-drift {
+  0% {
+    transform: translate3d(-6%, 0, 0);
+  }
+  50% {
+    transform: translate3d(6%, 8px, 0);
+  }
+  100% {
+    transform: translate3d(-6%, 0, 0);
+  }
+}
+
+@keyframes jetly-jelly-float {
+  0%, 100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  35% {
+    transform: translateY(-7px) scale(1.025, 0.975);
+  }
+  70% {
+    transform: translateY(3px) scale(0.985, 1.015);
+  }
+}
+
+.animate-jetly-plane {
+  animation: jetly-plane-cruise 36s linear infinite;
+}
+
+.animate-jetly-plane-secondary {
+  animation: jetly-plane-secondary 48s linear infinite;
+}
+
+.animate-jetly-cloud {
+  animation: jetly-cloud-drift 22s ease-in-out infinite;
+}
+
+.animate-jetly-jelly {
+  animation: jetly-jelly-float 6s ease-in-out infinite;
+}
+
 .jetly-hero-clouds {
-  background: radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.92), transparent 55%),
-              radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.85), transparent 50%),
-              linear-gradient(180deg, #f3efe4 0%, #faf8f3 100%);
+  background: transparent;
+}
+
+.jetly-page-container {
+  width: 100%;
+  max-width: 1680px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .jetly-page-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .jetly-page-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+.jetly-poster-band {
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(236, 229, 213, 0.85);
 }
 
 .jetly-gold-btn {
@@ -45,7 +134,8 @@
 }
 
 .jetly-card {
-  background-color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
   border: 1px solid #ece5d5;
   box-shadow: 0 10px 30px -12px rgba(18, 53, 36, 0.08);
 }

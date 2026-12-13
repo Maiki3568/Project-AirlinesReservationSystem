@@ -107,13 +107,18 @@ using (var scope = app.Services.CreateScope())
     var tablesExist = Convert.ToInt32(existsObj) > 0;
     await connection.CloseAsync();
 
+    app.Logger.LogInformation("Database connection established. Schema present: {TablesExist}", tablesExist);
+
     if (!tablesExist)
     {
+        app.Logger.LogInformation("Applying EF Core InitialCreate migrations...");
         await db.Database.MigrateAsync();
     }
 
-    await DbSeeder.SeedAsync(db);
+    await DbSeeder.SeedAsync(db, app.Logger);
 }
+
+app.Logger.LogInformation("Jetly ARS Backend API ready. Swagger UI: /swagger | Health/Cities: /api/cities");
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

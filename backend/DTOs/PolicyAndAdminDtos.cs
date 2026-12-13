@@ -243,3 +243,46 @@ public class LifecycleJobResultDto
     public int AutoCancelled { get; set; }
     public DateTime ExecutedAtUtc { get; set; }
 }
+
+public class SchedulePassengerDto
+{
+    public int ReservationId { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string BookingCode { get; set; } = string.Empty;
+    public string? BlockingNumber { get; set; }
+    public string? ConfirmationNumber { get; set; }
+    public string ReservationStatus { get; set; } = string.Empty;
+    public string TripType { get; set; } = string.Empty;
+    public string Direction { get; set; } = string.Empty;
+    public string CabinClassName { get; set; } = string.Empty;
+    public string SmokingOptionName { get; set; } = string.Empty;
+    public string PassengerBreakdown { get; set; } = string.Empty;
+    public int TotalPassengers { get; set; }
+    public decimal LegFareAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+    public string PaymentStatus { get; set; } = string.Empty;
+    public decimal TotalPaid { get; set; }
+    public string? CardLast4 { get; set; }
+    public DateTime BookingDate { get; set; }
+}
+
+public class SchedulePassengersResponseDto
+{
+    public int ScheduleId { get; set; }
+    public string FlightNumber { get; set; } = string.Empty;
+    public string RouteLabel { get; set; } = string.Empty;
+    public DateOnly FlightDate { get; set; }
+    public DateTime ScheduledDeparture { get; set; }
+    public DateTime ScheduledArrival { get; set; }
+    public DateTime? CurrentDeparture { get; set; }
+    public DateTime? CurrentArrival { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public int TotalBookedPassengers { get; set; }
+    public int TotalAvailableSeats { get; set; }
+    public int TotalCapacitySeats { get; set; }
+    public List<SchedulePassengerDto> Passengers { get; set; } = new();
+}

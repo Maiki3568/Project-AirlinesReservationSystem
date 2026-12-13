@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Calendar, CheckCircle2, CreditCard, RefreshCw, Search, XCircle } from 'lucide-react';
 import { AccountSidebar } from '../components/AccountSidebar';
 import { CancellationPolicyTable } from '../components/CancellationPolicyTable';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
+import { ApiError } from '../services/api';
 import { flightApi } from '../services/flightApi';
 import { reservationApi } from '../services/reservationApi';
 import {
@@ -18,6 +19,7 @@ import { formatCurrency, formatDateOnly, formatDateTime, formatDuration, formatT
 export const MyBookingsPage: React.FC = () => {
   const { refreshUser } = useAuth();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const [reservations, setReservations] = useState<ReservationDetail[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -63,11 +65,11 @@ export const MyBookingsPage: React.FC = () => {
     flightApi.getCities().then(setCities).catch(() => {});
     const initialCode = searchParams.get('code');
     if (initialCode) {
-      handleLookupCode(initialCode);
+      handleLookupCode(initialCode, true);
     }
   }, []);
 
-  const handleLookupCode = async (codeToSearch: string) => {
+  const handleLookupCode = async (codeToSearch: string, redirectOn404 = false) => {
     if (!codeToSearch.trim()) return;
     setError(null);
     setBannerMsg(null);
@@ -76,6 +78,16 @@ export const MyBookingsPage: React.FC = () => {
       setLookedUp(res);
     } catch (err) {
       setLookedUp(null);
+      if (redirectOn404 && err instanceof ApiError && err.status === 404) {
+        navigate('/404', {
+          replace: true,
+          state: {
+            title: 'Ticket Reference Not Found',
+            message: `No reservation matching "${codeToSearch.trim()}" was found.`,
+          },
+        });
+        return;
+      }
       setError((err as Error).message);
     }
   };
@@ -349,10 +361,15 @@ export const MyBookingsPage: React.FC = () => {
   );
 
   return (
-    <div className="jetly-hero-clouds min-h-[calc(100vh-180px)] py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">My Bookings &amp; Ticket Status</h1>
+    <div className="min-h-[calc(100vh-180px)]">
+      <section className="jetly-poster-band">
+        <div className="jetly-page-container">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#9c7e32]">Manage Trips</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">My Bookings &amp; Ticket Status</h1>
+        </div>
+      </section>
 
+      <div className="jetly-page-container py-6">
         <div className="flex flex-col lg:flex-row gap-6">
           <AccountSidebar />
 

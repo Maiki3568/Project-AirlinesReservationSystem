@@ -107,4 +107,8 @@ public class AdminFlightsController : ControllerBase
     [Authorize(Roles = "Administrator")]
     public async Task<ActionResult<SeatTierDto>> UpsertInventory(int scheduleId, [FromBody] UpsertSeatInventoryDto dto) =>
         Ok(await _adminService.UpsertScheduleInventoryAsync(scheduleId, dto));
+
+    [HttpGet("schedules/{scheduleId:int}/passengers")]
+    public async Task<ActionResult<SchedulePassengersResponseDto>> GetSchedulePassengers(int scheduleId) =>
+        Ok(await _adminService.GetSchedulePassengersAsync(scheduleId));
 }

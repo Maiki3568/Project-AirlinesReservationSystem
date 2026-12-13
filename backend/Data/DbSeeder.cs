@@ -1,12 +1,13 @@
 using Ars.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Ars.Api.Data;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(ArsDbContext db)
+    public static async Task SeedAsync(ArsDbContext db, ILogger? logger = null)
     {
         if (!await db.CabinClasses.AnyAsync())
         {
@@ -156,53 +157,63 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.FlightSchedules.AnyAsync())
+        var flights = await db.Flights.Include(f => f.Route).ToListAsync();
+        var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        var offsets = new[] { 3, 7, 10, 18, 25, 35, 45 };
+        var existingScheduleKeys = await db.FlightSchedules
+            .Where(s => s.FlightDate >= todayUtc)
+            .Select(s => new { s.FlightId, s.FlightDate })
+            .ToListAsync();
+        var existingSet = existingScheduleKeys.Select(x => (x.FlightId, x.FlightDate)).ToHashSet();
+
+        var newSchedules = new List<FlightSchedule>();
+        foreach (var f in flights)
         {
-            var flights = await db.Flights.Include(f => f.Route).ToListAsync();
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var offsets = new[] { 3, 7, 10, 18, 25, 35, 45 };
-            var schedules = new List<FlightSchedule>();
-
-            foreach (var f in flights)
+            var durationHours = Math.Max(2.5, Math.Round((double)f.Route.DistanceMiles / 520.0, 1));
+            for (var i = 0; i < offsets.Length; i++)
             {
-                var durationHours = Math.Max(2.5, Math.Round((double)f.Route.DistanceMiles / 520.0, 1));
-                for (var i = 0; i < offsets.Length; i++)
+                var d = todayUtc.AddDays(offsets[i]);
+                if (existingSet.Contains((f.FlightId, d)))
                 {
-                    var d = today.AddDays(offsets[i]);
-                    var baseHour = f.FlightNumber switch
-                    {
-                        "JT-201" => 1,
-                        "JT-203" => 17,
-                        "JT-204" => 2,
-                        "JT-202" => 12,
-                        "JT-102" => 14,
-                        "JT-103" => 16,
-                        _ => 8 + (i % 4) * 3
-                    };
-                    var dep = d.ToDateTime(new TimeOnly(baseHour, 0), DateTimeKind.Utc);
-                    var arr = dep.AddMinutes((int)(durationHours * 60));
-                    var isDelayedSample = f.FlightNumber == "JT-101" && offsets[i] == 10;
-                    schedules.Add(new FlightSchedule
-                    {
-                        FlightId = f.FlightId,
-                        FlightDate = d,
-                        ScheduledDeparture = dep,
-                        ScheduledArrival = arr,
-                        CurrentDeparture = isDelayedSample ? dep.AddMinutes(90) : null,
-                        CurrentArrival = isDelayedSample ? arr.AddMinutes(90) : null,
-                        Status = isDelayedSample ? "Delayed" : "Scheduled"
-                    });
+                    continue;
                 }
-            }
 
-            db.FlightSchedules.AddRange(schedules);
+                var baseHour = f.FlightNumber switch
+                {
+                    "JT-201" => 1,
+                    "JT-203" => 17,
+                    "JT-204" => 2,
+                    "JT-202" => 12,
+                    "JT-102" => 14,
+                    "JT-103" => 16,
+                    _ => 8 + (i % 4) * 3
+                };
+                var dep = d.ToDateTime(new TimeOnly(baseHour, 0), DateTimeKind.Utc);
+                var arr = dep.AddMinutes((int)(durationHours * 60));
+                var isDelayedSample = f.FlightNumber == "JT-101" && offsets[i] == 10;
+                newSchedules.Add(new FlightSchedule
+                {
+                    FlightId = f.FlightId,
+                    FlightDate = d,
+                    ScheduledDeparture = dep,
+                    ScheduledArrival = arr,
+                    CurrentDeparture = isDelayedSample ? dep.AddMinutes(90) : null,
+                    CurrentArrival = isDelayedSample ? arr.AddMinutes(90) : null,
+                    Status = isDelayedSample ? "Delayed" : "Scheduled"
+                });
+            }
+        }
+
+        if (newSchedules.Count > 0)
+        {
+            db.FlightSchedules.AddRange(newSchedules);
             await db.SaveChangesAsync();
 
             var cabins = await db.CabinClasses.ToListAsync();
             var smokings = await db.SmokingOptions.ToListAsync();
             var inventories = new List<SeatInventory>();
 
-            foreach (var s in schedules)
+            foreach (var s in newSchedules)
             {
                 var flight = flights.First(fl => fl.FlightId == s.FlightId);
                 var baseUnit = Math.Max(280m, Math.Round(flight.Route.DistanceMiles * 0.14m, 0));
@@ -417,5 +428,15 @@ public static class DbSeeder
                 await db.SaveChangesAsync();
             }
         }
+
+        logger?.LogInformation(
+            "Seed & Data Audit Summary -> Cities: {Cities}, Routes: {Routes}, Flights: {Flights}, UpcomingSchedules: {Schedules}, SeatInventories: {Inventories}, Users: {Users}, Reservations: {Reservations}",
+            await db.Cities.CountAsync(),
+            await db.Routes.CountAsync(),
+            await db.Flights.CountAsync(),
+            await db.FlightSchedules.CountAsync(s => s.FlightDate >= todayUtc),
+            await db.SeatInventories.CountAsync(),
+            await db.UserAccounts.CountAsync(),
+            await db.Reservations.CountAsync());
     }
 }

@@ -13,6 +13,7 @@ import {
   ReservationDetail,
   RouteAdmin,
   ScheduleAdmin,
+  SchedulePassengersResponse,
   SeatTier,
 } from '../types';
 
@@ -78,6 +79,8 @@ export const adminApi = {
     scheduleId: number,
     payload: { cabinClassId: number; smokingOptionId: number; totalSeats: number; availableSeats: number; baseFare: number }
   ): Promise<SeatTier> => (await api.put<SeatTier>(`/admin/schedules/${scheduleId}/inventory`, payload)).data,
+  getSchedulePassengers: async (scheduleId: number): Promise<SchedulePassengersResponse> =>
+    (await api.get<SchedulePassengersResponse>(`/admin/schedules/${scheduleId}/passengers`)).data,
   getReservations: async (search?: string, status?: string): Promise<ReservationDetail[]> =>
     (await api.get<ReservationDetail[]>('/admin/reservations', { params: { search: search || undefined, status: status || undefined } })).data,
   bookForCustomer: async (payload: {

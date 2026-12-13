@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#f4efe4] border-t border-[#e5dcc9] mt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5d5b53]">
+    <footer className="bg-[#f4efe4]/85 backdrop-blur border-t border-[#e5dcc9] mt-10">
+      <div className="jetly-page-container py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5d5b53]">
         <div>
           &copy; {new Date().getFullYear()} Jetly Airlines Reservation System. All rights reserved.
         </div>

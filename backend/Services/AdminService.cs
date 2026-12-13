@@ -501,6 +501,90 @@ public class AdminService : IAdminService
         return list.Select(ReservationService.MapReservationDetail).ToList();
     }
 
+    public async Task<SchedulePassengersResponseDto> GetSchedulePassengersAsync(int scheduleId)
+    {
+        var schedule = await _db.FlightSchedules
+            .Include(s => s.Flight).ThenInclude(f => f.Route).ThenInclude(r => r.OriginCity)
+            .Include(s => s.Flight).ThenInclude(f => f.Route).ThenInclude(r => r.DestinationCity)
+            .Include(s => s.SeatInventories)
+            .FirstOrDefaultAsync(s => s.ScheduleId == scheduleId)
+            ?? throw new KeyNotFoundException($"Flight schedule {scheduleId} not found.");
+
+        var legs = await _db.ReservationLegs
+            .Include(l => l.SeatInventory).ThenInclude(i => i.CabinClass)
+            .Include(l => l.SeatInventory).ThenInclude(i => i.SmokingOption)
+            .Include(l => l.Reservation).ThenInclude(r => r.Customer).ThenInclude(c => c.UserAccount)
+            .Include(l => l.Reservation).ThenInclude(r => r.ReservationPassengerTypes).ThenInclude(pt => pt.PassengerType)
+            .Include(l => l.Reservation).ThenInclude(r => r.Payments)
+            .Where(l => l.SeatInventory.ScheduleId == scheduleId)
+            .OrderByDescending(l => l.Reservation.BookingDate)
+            .ToListAsync();
+
+        var passengers = legs.Select(l =>
+        {
+            var r = l.Reservation;
+            var ua = r.Customer.UserAccount;
+            var totalPax = r.ReservationPassengerTypes.Sum(p => p.Quantity);
+            var breakdown = string.Join(", ", r.ReservationPassengerTypes
+                .OrderBy(p => p.PassengerTypeId)
+                .Select(p => $"{p.Quantity} {p.PassengerType.Name}"));
+            var charges = r.Payments.Where(p => p.PaymentType == "Charge").Sum(p => p.Amount);
+            var refunds = r.Payments.Where(p => p.PaymentType == "Refund").Sum(p => p.Amount);
+            var netPaid = Math.Max(0m, charges - refunds);
+            var latestCard = r.Payments.OrderByDescending(p => p.PaymentDate).Select(p => p.CardLast4).FirstOrDefault();
+            var paymentStatus = r.Status switch
+            {
+                "Confirmed" => netPaid > 0m ? "Paid" : "Confirmed",
+                "Blocked" => "On Hold (Unpaid)",
+                "Cancelled" => refunds > 0m ? "Refunded" : "Cancelled",
+                _ => r.Status
+            };
+
+            return new SchedulePassengerDto
+            {
+                ReservationId = r.ReservationId,
+                UserId = r.UserId,
+                FullName = $"{ua.FirstName} {ua.LastName}".Trim(),
+                Email = ua.Email,
+                Phone = ua.Phone,
+                Address = r.Customer.Address,
+                BookingCode = r.ConfirmationNumber ?? r.BlockingNumber ?? r.CancellationNumber ?? $"#{r.ReservationId}",
+                BlockingNumber = r.BlockingNumber,
+                ConfirmationNumber = r.ConfirmationNumber,
+                ReservationStatus = r.Status,
+                TripType = r.TripType,
+                Direction = l.Direction,
+                CabinClassName = l.SeatInventory.CabinClass.Name,
+                SmokingOptionName = l.SeatInventory.SmokingOption.Name,
+                PassengerBreakdown = string.IsNullOrWhiteSpace(breakdown) ? $"{totalPax} Passenger(s)" : breakdown,
+                TotalPassengers = totalPax,
+                LegFareAmount = l.FareAmount,
+                TotalAmount = r.TotalAmount,
+                PaymentStatus = paymentStatus,
+                TotalPaid = netPaid,
+                CardLast4 = latestCard,
+                BookingDate = r.BookingDate
+            };
+        }).ToList();
+
+        return new SchedulePassengersResponseDto
+        {
+            ScheduleId = schedule.ScheduleId,
+            FlightNumber = schedule.Flight.FlightNumber,
+            RouteLabel = $"{schedule.Flight.Route.OriginCity.CityName} -> {schedule.Flight.Route.DestinationCity.CityName}",
+            FlightDate = schedule.FlightDate,
+            ScheduledDeparture = schedule.ScheduledDeparture,
+            ScheduledArrival = schedule.ScheduledArrival,
+            CurrentDeparture = schedule.CurrentDeparture,
+            CurrentArrival = schedule.CurrentArrival,
+            Status = schedule.Status,
+            TotalBookedPassengers = passengers.Where(p => p.ReservationStatus != "Cancelled").Sum(p => p.TotalPassengers),
+            TotalAvailableSeats = schedule.SeatInventories.Sum(i => i.AvailableSeats),
+            TotalCapacitySeats = schedule.SeatInventories.Sum(i => i.TotalSeats),
+            Passengers = passengers
+        };
+    }
+
     public async Task<ReservationDetailDto> BookForCustomerAsync(AdminBookForUserDto dto)
     {
         var req = new CreateReservationRequestDto

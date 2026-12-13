@@ -1,5 +1,15 @@
 import axios from 'axios';
 
+export class ApiError extends Error {
+  status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5050/api',
   headers: {
@@ -18,12 +28,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const status = error.response?.status as number | undefined;
     const message =
       error.response?.data?.message ||
       error.response?.data?.title ||
       error.message ||
       'An unexpected error occurred.';
-    return Promise.reject(new Error(message));
+    return Promise.reject(new ApiError(message, status));
   }
 );
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authApi } from '../services/authApi';
 import { RegisterRequest, UserInfo } from '../types';
 
@@ -21,25 +21,53 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserInfo | null>(() => {
+function readStoredUser(): UserInfo | null {
+  try {
     const raw = localStorage.getItem('jetly_user');
-    return raw ? (JSON.parse(raw) as UserInfo) : null;
-  });
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UserInfo;
+    if (!parsed || typeof parsed.userId !== 'string' || !Array.isArray(parsed.roles)) {
+      localStorage.removeItem('jetly_user');
+      return null;
+    }
+    return parsed;
+  } catch {
+    localStorage.removeItem('jetly_user');
+    localStorage.removeItem('jetly_token');
+    return null;
+  }
+}
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<UserInfo | null>(readStoredUser);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('jetly_token'));
   const [isGuest, setIsGuest] = useState<boolean>(() => localStorage.getItem('jetly_guest') === 'true');
   const [loading, setLoading] = useState<boolean>(false);
 
-  const persistAuth = (newToken: string, newUser: UserInfo) => {
+  const clearAuthStorage = useCallback(() => {
+    localStorage.removeItem('jetly_token');
+    localStorage.removeItem('jetly_user');
+    localStorage.removeItem('jetly_guest');
+    sessionStorage.clear();
+  }, []);
+
+  const persistAuth = useCallback((newToken: string, newUser: UserInfo) => {
     localStorage.setItem('jetly_token', newToken);
     localStorage.setItem('jetly_user', JSON.stringify(newUser));
     localStorage.removeItem('jetly_guest');
     setToken(newToken);
     setUser(newUser);
     setIsGuest(false);
-  };
+  }, []);
 
-  const refreshUser = async () => {
+  const logout = useCallback(() => {
+    clearAuthStorage();
+    setToken(null);
+    setUser(null);
+    setIsGuest(false);
+  }, [clearAuthStorage]);
+
+  const refreshUser = useCallback(async () => {
     if (!localStorage.getItem('jetly_token')) return;
     try {
       const me = await authApi.me();
@@ -48,14 +76,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       logout();
     }
-  };
+  }, [logout]);
 
   useEffect(() => {
     if (token && !user) {
       setLoading(true);
       refreshUser().finally(() => setLoading(false));
     }
-  }, [token]);
+  }, [token, user, refreshUser]);
 
   const login = async (userIdOrEmail: string, password: string): Promise<UserInfo> => {
     const res = await authApi.login(userIdOrEmail, password);
@@ -70,24 +98,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const continueAsGuest = () => {
-    localStorage.removeItem('jetly_token');
-    localStorage.removeItem('jetly_user');
+    clearAuthStorage();
     localStorage.setItem('jetly_guest', 'true');
     setToken(null);
     setUser(null);
     setIsGuest(true);
   };
 
-  const logout = () => {
-    localStorage.removeItem('jetly_token');
-    localStorage.removeItem('jetly_user');
-    localStorage.removeItem('jetly_guest');
-    setToken(null);
-    setUser(null);
-    setIsGuest(false);
-  };
-
-  const roles = user?.roles || [];
+  const roles = Array.isArray(user?.roles) ? user.roles : [];
   const isCustomer = roles.includes('Customer');
   const isAdmin = roles.includes('Administrator');
   const isClerk = roles.includes('Clerk');

@@ -42,9 +42,9 @@ export const AdminDashboardPage: React.FC = () => {
   const maxPax = data?.passengerVolumeByRoute.reduce((m, r) => Math.max(m, r.passengerCount), 1) || 1;
 
   return (
-    <div className="jetly-hero-clouds min-h-[calc(100vh-180px)] py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="min-h-[calc(100vh-180px)]">
+      <section className="jetly-poster-band">
+        <div className="jetly-page-container flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-[#9c7e32]">Jetly Operations Overview</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">
@@ -63,6 +63,9 @@ export const AdminDashboardPage: React.FC = () => {
             </button>
           )}
         </div>
+      </section>
+
+      <div className="jetly-page-container py-6 space-y-5">
 
         {jobResult && (
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-3 text-xs font-semibold text-emerald-900">
