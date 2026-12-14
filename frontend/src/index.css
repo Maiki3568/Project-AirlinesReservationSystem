@@ -1,36 +1,103 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --background: #F8F5EE;
+  --foreground: #12261C;
+  --card: #FFFFFF;
+  --card-foreground: #12261C;
+  --popover: #FFFFFF;
+  --popover-foreground: #12261C;
+  --primary: #103222;
+  --primary-foreground: #FAF7F0;
+  --secondary: #F0EAD9;
+  --secondary-foreground: #12261C;
+  --muted: #ECE4D1;
+  --muted-foreground: #5C5B52;
+  --accent: #9A7B2C;
+  --accent-foreground: #FFFFFF;
+  --destructive: #B91C1C;
+  --destructive-foreground: #FFFFFF;
+  --border: #E6DEC8;
+  --input: #DED4BA;
+  --ring: #9A7B2C;
+  --radius: 0.75rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
 @layer base {
   body {
-    background-color: #faf8f3;
-    color: #162c20;
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, .font-display {
     font-family: "Playfair Display", Georgia, serif;
+    letter-spacing: -0.015em;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes jetly-plane-cruise {
   0% {
-    transform: translate3d(-16vw, 8vh, 0) rotate(-4deg) scale(0.96);
+    transform: translate3d(-16vw, 4vh, 0) rotate(-3deg) scale(0.95);
   }
   50% {
     transform: translate3d(46vw, -2vh, 0) rotate(-1deg) scale(1);
   }
   100% {
-    transform: translate3d(114vw, -9vh, 0) rotate(-3deg) scale(0.98);
+    transform: translate3d(114vw, -6vh, 0) rotate(-2deg) scale(0.97);
   }
 }
 
 @keyframes jetly-plane-secondary {
   0% {
-    transform: translate3d(112vw, 12vh, 0) rotate(176deg) scale(0.75);
+    transform: translate3d(112vw, 6vh, 0) rotate(176deg) scale(0.72);
   }
   100% {
-    transform: translate3d(-18vw, 2vh, 0) rotate(178deg) scale(0.75);
+    transform: translate3d(-18vw, -2vh, 0) rotate(178deg) scale(0.72);
   }
 }
 
@@ -51,27 +118,36 @@
     transform: translateY(0px) scale(1, 1);
   }
   35% {
-    transform: translateY(-7px) scale(1.025, 0.975);
+    transform: translateY(-6px) scale(1.02, 0.98);
   }
   70% {
-    transform: translateY(3px) scale(0.985, 1.015);
+    transform: translateY(3px) scale(0.99, 1.01);
   }
 }
 
 .animate-jetly-plane {
-  animation: jetly-plane-cruise 36s linear infinite;
+  animation: jetly-plane-cruise 38s linear infinite;
 }
 
 .animate-jetly-plane-secondary {
-  animation: jetly-plane-secondary 48s linear infinite;
+  animation: jetly-plane-secondary 50s linear infinite;
 }
 
 .animate-jetly-cloud {
-  animation: jetly-cloud-drift 22s ease-in-out infinite;
+  animation: jetly-cloud-drift 24s ease-in-out infinite;
 }
 
 .animate-jetly-jelly {
-  animation: jetly-jelly-float 6s ease-in-out infinite;
+  animation: jetly-jelly-float 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-jetly-plane,
+  .animate-jetly-plane-secondary,
+  .animate-jetly-cloud,
+  .animate-jetly-jelly {
+    animation: none !important;
+  }
 }
 
 .jetly-hero-clouds {
@@ -80,7 +156,7 @@
 
 .jetly-page-container {
   width: 100%;
-  max-width: 1680px;
+  max-width: 1600px;
   margin-left: auto;
   margin-right: auto;
   padding-left: 1rem;
@@ -104,18 +180,22 @@
 .jetly-poster-band {
   padding-top: 1.5rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid rgba(236, 229, 213, 0.85);
+  border-bottom: 1px solid rgba(230, 222, 200, 0.9);
 }
 
 .jetly-gold-btn {
-  background: linear-gradient(135deg, #c7aa57 0%, #a98b39 55%, #8f7329 100%);
-  color: #ffffff;
-  transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  background: linear-gradient(135deg, #BA9942 0%, #9A7B2C 58%, #7F631F 100%);
+  color: #FFFFFF;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.2s var(--ease-out), opacity 0.2s ease;
 }
 
 .jetly-gold-btn:hover:not(:disabled) {
-  box-shadow: 0 8px 20px -4px rgba(169, 139, 57, 0.45);
+  box-shadow: 0 8px 22px -6px rgba(154, 123, 44, 0.48);
   transform: translateY(-1px);
+}
+
+.jetly-gold-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .jetly-gold-btn:disabled {
@@ -124,18 +204,22 @@
 }
 
 .jetly-green-btn {
-  background-color: #123524;
-  color: #ffffff;
-  transition: background-color 0.2s ease;
+  background-color: #103222;
+  color: #FAF7F0;
+  transition: background-color 0.18s var(--ease-out), transform 0.15s var(--ease-out);
 }
 
 .jetly-green-btn:hover:not(:disabled) {
-  background-color: #194731;
+  background-color: #184730;
+}
+
+.jetly-green-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .jetly-card {
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
-  border: 1px solid #ece5d5;
-  box-shadow: 0 10px 30px -12px rgba(18, 53, 36, 0.08);
+  border: 1px solid #E6DEC8;
+  box-shadow: 0 12px 32px -14px rgba(16, 50, 34, 0.08);
 }
