@@ -73,8 +73,8 @@ export const AdminDashboardPage: React.FC = () => {
       <section className="jetly-poster-band">
         <div className="jetly-page-container flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Jetly Operations Overview</p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#745815]">Jetly Operations Overview</p>
+            <h1 className="font-display text-3xl sm:text-[2.35rem] font-extrabold text-[#0E2D1F]">
               Operational Analytics and Dispatch Overview
             </h1>
           </div>
@@ -83,9 +83,9 @@ export const AdminDashboardPage: React.FC = () => {
               type="button"
               disabled={runningJob}
               onClick={handleRunJob}
-              className="px-5 py-2.5 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+              className="px-6 py-3 min-h-[44px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-4 h-4" />
               {runningJob ? 'Running Job...' : 'Run 3-Week Reminder and Expiry Job'}
             </button>
           )}
@@ -124,57 +124,57 @@ export const AdminDashboardPage: React.FC = () => {
               data && (
                 <>
                   <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <div className="jetly-card rounded-2xl p-5 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-[#5C5B52]">
+                    <div className="jetly-card rounded-2xl p-5 space-y-2">
+                      <div className="flex items-center justify-between text-sm font-medium text-[#4C534B]">
                         <span>Total Flights Scheduled</span>
-                        <Plane className="w-4 h-4 text-[#9A7B2C]" />
+                        <Plane className="w-5 h-5 text-[#745815]" />
                       </div>
-                      <div className="font-mono-num text-3xl font-bold text-[#103222]">{data.totalScheduledFlights}</div>
-                      <div className="font-mono-num text-xs text-[#9A7B2C] font-semibold">Today: {data.totalFlightsToday}</div>
+                      <div className="font-mono-num text-3xl font-bold text-[#0E2D1F]">{data.totalScheduledFlights}</div>
+                      <div className="font-mono-num text-sm text-[#745815] font-semibold">Today: {data.totalFlightsToday}</div>
                     </div>
 
-                    <div className="jetly-card rounded-2xl p-5 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-[#5C5B52]">
+                    <div className="jetly-card rounded-2xl p-5 space-y-2">
+                      <div className="flex items-center justify-between text-sm font-medium text-[#4C534B]">
                         <span>Active Bookings</span>
-                        <Users className="w-4 h-4 text-[#103222]" />
+                        <Users className="w-5 h-5 text-[#0E2D1F]" />
                       </div>
-                      <div className="font-mono-num text-3xl font-bold text-[#103222]">{data.activeBookingsCount}</div>
-                      <div className="font-mono-num text-xs text-[#595D56]">
+                      <div className="font-mono-num text-3xl font-bold text-[#0E2D1F]">{data.activeBookingsCount}</div>
+                      <div className="font-mono-num text-sm text-[#4C534B]">
                         {data.confirmedBookingsCount} Confirmed &bull; {data.blockedBookingsCount} On Hold
                       </div>
                     </div>
 
-                    <div className="jetly-card rounded-2xl p-5 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-[#5C5B52]">
+                    <div className="jetly-card rounded-2xl p-5 space-y-2">
+                      <div className="flex items-center justify-between text-sm font-medium text-[#4C534B]">
                         <span>Total Net Revenue</span>
-                        <DollarSign className="w-4 h-4 text-[#9A7B2C]" />
+                        <DollarSign className="w-5 h-5 text-[#745815]" />
                       </div>
-                      <div className="font-mono-num text-2xl font-bold text-[#103222]">{formatCurrency(data.totalRevenue)}</div>
-                      <div className="font-mono-num text-xs text-emerald-800 font-semibold">
+                      <div className="font-mono-num text-3xl font-bold text-[#0E2D1F]">{formatCurrency(data.totalRevenue)}</div>
+                      <div className="font-mono-num text-sm text-emerald-800 font-semibold">
                         24h: {formatCurrency(data.revenueLast24Hours)}
                       </div>
                     </div>
 
-                    <div className="jetly-card rounded-2xl p-5 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-[#5C5B52]">
+                    <div className="jetly-card rounded-2xl p-5 space-y-2">
+                      <div className="flex items-center justify-between text-sm font-medium text-[#4C534B]">
                         <span>On-Time Performance</span>
-                        <Activity className="w-4 h-4 text-[#103222]" />
+                        <Activity className="w-5 h-5 text-[#0E2D1F]" />
                       </div>
-                      <div className="font-mono-num text-3xl font-bold text-[#103222]">{data.onTimePercentage}%</div>
-                      <div className="font-mono-num text-xs text-[#595D56]">
+                      <div className="font-mono-num text-3xl font-bold text-[#0E2D1F]">{data.onTimePercentage}%</div>
+                      <div className="font-mono-num text-sm text-[#4C534B]">
                         Seat Utilization: <strong>{data.seatUtilizationPercentage}%</strong>
                       </div>
                     </div>
                   </div>
 
                   <div className="grid lg:grid-cols-12 gap-5">
-                    <div className="lg:col-span-8 jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
+                    <div className="lg:col-span-8 jetly-card rounded-2xl p-6 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="font-display text-xl font-bold text-[#103222]">Passenger Volume by Route</h2>
-                        <span className="text-xs text-[#5C5B52]">Booked passengers and net route revenue</span>
+                        <h2 className="font-display text-2xl font-bold text-[#0E2D1F]">Passenger Volume by Route</h2>
+                        <span className="text-sm text-[#4C534B]">Booked passengers and net route revenue</span>
                       </div>
                       {data.passengerVolumeByRoute.length === 0 ? (
-                        <p className="text-sm text-[#5C5B52] py-8 text-center">No active passenger volume recorded yet.</p>
+                        <p className="text-base text-[#4C534B] py-8 text-center">No active passenger volume recorded yet.</p>
                       ) : (
                         <div className="w-full h-72">
                           <ResponsiveContainer width="100%" height="100%">
@@ -182,37 +182,37 @@ export const AdminDashboardPage: React.FC = () => {
                               data={data.passengerVolumeByRoute}
                               margin={{ top: 10, right: 16, left: -10, bottom: 16 }}
                             >
-                              <CartesianGrid strokeDasharray="3 3" stroke="#E6DEC8" vertical={false} />
+                              <CartesianGrid strokeDasharray="3 3" stroke="#E4DCC6" vertical={false} />
                               <XAxis
                                 dataKey="routeLabel"
-                                tick={{ fill: '#3C463E', fontSize: 11 }}
+                                tick={{ fill: '#183024', fontSize: 12 }}
                                 interval={0}
                                 tickMargin={8}
                               />
-                              <YAxis tick={{ fill: '#5C5B52', fontSize: 11 }} allowDecimals={false} />
+                              <YAxis tick={{ fill: '#4C534B', fontSize: 12 }} allowDecimals={false} />
                               <RechartsTooltip
                                 contentStyle={{
                                   backgroundColor: '#FAF7F0',
-                                  borderColor: '#E6DEC8',
+                                  borderColor: '#E4DCC6',
                                   borderRadius: '12px',
-                                  fontSize: '12px',
+                                  fontSize: '13px',
                                 }}
                                 formatter={(value, _name, item) => [
                                   `${value ?? 0} pax (${formatCurrency(item?.payload?.revenue ?? 0)})`,
                                   'Volume',
                                 ]}
                               />
-                              <Bar dataKey="passengerCount" fill="#9A7B2C" radius={[6, 6, 0, 0]} maxBarSize={54} />
+                              <Bar dataKey="passengerCount" fill="#745815" radius={[8, 8, 0, 0]} maxBarSize={56} />
                             </BarChart>
                           </ResponsiveContainer>
                         </div>
                       )}
                     </div>
 
-                    <div className="lg:col-span-4 jetly-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                    <div className="lg:col-span-4 jetly-card rounded-2xl p-6 flex flex-col justify-between space-y-4">
                       <div>
-                        <h2 className="font-display text-xl font-bold text-[#103222]">Fleet Reliability</h2>
-                        <p className="text-xs text-[#5C5B52]">On-time dispatch ratio and cabin load factor</p>
+                        <h2 className="font-display text-2xl font-bold text-[#0E2D1F]">Fleet Reliability</h2>
+                        <p className="text-sm text-[#4C534B]">On-time dispatch ratio and cabin load factor</p>
                       </div>
 
                       <div className="w-full h-44 flex items-center justify-center relative">
@@ -220,73 +220,73 @@ export const AdminDashboardPage: React.FC = () => {
                           <PieChart>
                             <Pie
                               data={onTimePieData}
-                              innerRadius={52}
-                              outerRadius={72}
+                              innerRadius={54}
+                              outerRadius={74}
                               dataKey="value"
                               startAngle={90}
                               endAngle={-270}
                               stroke="none"
                             >
-                              <Cell fill="#103222" />
-                              <Cell fill="#E6DEC8" />
+                              <Cell fill="#0E2D1F" />
+                              <Cell fill="#E4DCC6" />
                             </Pie>
                             <RechartsTooltip
                               contentStyle={{
                                 backgroundColor: '#FAF7F0',
-                                borderColor: '#E6DEC8',
+                                borderColor: '#E4DCC6',
                                 borderRadius: '10px',
-                                fontSize: '12px',
+                                fontSize: '13px',
                               }}
                               formatter={(value) => `${value ?? 0}%`}
                             />
                           </PieChart>
                         </ResponsiveContainer>
                         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                          <span className="font-mono-num text-2xl font-bold text-[#103222]">
+                          <span className="font-mono-num text-2xl font-bold text-[#0E2D1F]">
                             {data.onTimePercentage}%
                           </span>
-                          <span className="text-[10px] uppercase tracking-wider text-[#5C5B52]">On Time</span>
+                          <span className="text-xs uppercase tracking-wider text-[#4C534B]">On Time</span>
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 pt-2 border-t border-[#EFE8D8]">
-                        <div className="flex justify-between text-xs font-semibold">
-                          <span className="text-[#3C463E]">Seat Utilization</span>
-                          <span className="font-mono-num text-[#9A7B2C]">{data.seatUtilizationPercentage}%</span>
+                      <div className="space-y-2 pt-2 border-t border-[#EFE8D8]">
+                        <div className="flex justify-between text-sm font-semibold">
+                          <span className="text-[#2E3830]">Seat Utilization</span>
+                          <span className="font-mono-num text-[#745815]">{data.seatUtilizationPercentage}%</span>
                         </div>
-                        <div className="h-2.5 rounded-full bg-[#EFE8D8] overflow-hidden">
+                        <div className="h-3 rounded-full bg-[#EFE9DA] overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#9A7B2C]"
-                            style={{ width: `${Math.min(100, Math.max(4, data.seatUtilizationPercentage))}%` }}
+                            className="h-full rounded-full bg-[#745815] transition-all duration-300"
+                            style={{ width: `${Math.min(100, Math.max(0, data.seatUtilizationPercentage))}%` }}
                           />
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
-                    <h2 className="font-display text-xl font-bold text-[#103222]">Upcoming Schedule Status</h2>
+                  <div className="jetly-card rounded-2xl p-6 space-y-4">
+                    <h2 className="font-display text-2xl font-bold text-[#0E2D1F]">Upcoming Schedule Status</h2>
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs min-w-[540px]">
+                      <table className="w-full text-left text-sm min-w-[540px]">
                         <thead>
-                          <tr className="border-b border-[#E6DEC8] text-[#5C5B52] uppercase">
-                            <th className="py-2.5 pr-3">Flight</th>
-                            <th className="py-2.5 pr-3">Route</th>
-                            <th className="py-2.5 pr-3">Flight Date</th>
-                            <th className="py-2.5 pr-3">Status</th>
-                            <th className="py-2.5 text-right">Seats Available</th>
+                          <tr className="border-b border-[#E4DCC6] text-xs font-bold text-[#4C534B] uppercase tracking-wider">
+                            <th className="py-3 pr-3">Flight</th>
+                            <th className="py-3 pr-3">Route</th>
+                            <th className="py-3 pr-3">Flight Date</th>
+                            <th className="py-3 pr-3">Status</th>
+                            <th className="py-3 text-right">Seats Available</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F0EAD9]">
+                        <tbody className="divide-y divide-[#EFE9DA]">
                           {data.recentSchedules.map((s) => (
                             <tr key={s.scheduleId}>
-                              <td className="py-2.5 pr-3 font-mono-num font-bold text-[#103222]">{s.flightNumber}</td>
-                              <td className="py-2.5 pr-3">{s.routeLabel}</td>
-                              <td className="py-2.5 pr-3 font-mono-num">{formatDateOnly(s.flightDate)}</td>
-                              <td className="py-2.5 pr-3">
+                              <td className="py-3 pr-3 font-mono-num font-bold text-[#0E2D1F]">{s.flightNumber}</td>
+                              <td className="py-3 pr-3 text-[#183024]">{s.routeLabel.replace(/->/g, '→')}</td>
+                              <td className="py-3 pr-3 font-mono-num">{formatDateOnly(s.flightDate)}</td>
+                              <td className="py-3 pr-3">
                                 <StatusBadge status={s.status} />
                               </td>
-                              <td className="py-2.5 text-right font-mono-num font-semibold">{s.totalAvailableSeats}</td>
+                              <td className="py-3 text-right font-mono-num font-semibold text-[#0E2D1F]">{s.totalAvailableSeats}</td>
                             </tr>
                           ))}
                         </tbody>
