@@ -18,7 +18,7 @@ export const AdminSidebar: React.FC = () => {
       <div className="jetly-card rounded-2xl p-2.5 lg:p-3 flex lg:flex-col gap-1.5 overflow-x-auto">
         <NavLink to="/admin" end className={linkClass}>
           <BarChart3 className="w-4 h-4 shrink-0" />
-          Dashboard & Reports
+          Dashboard and Reports
         </NavLink>
         <NavLink to="/admin/flights" className={linkClass}>
           <PlaneTakeoff className="w-4 h-4 shrink-0" />
@@ -26,7 +26,7 @@ export const AdminSidebar: React.FC = () => {
         </NavLink>
         <NavLink to="/admin/bookings" className={linkClass}>
           <CalendarDays className="w-4 h-4 shrink-0" />
-          Bookings & Tickets
+          Bookings and Tickets
         </NavLink>
         {isAdmin && (
           <>
@@ -36,7 +36,7 @@ export const AdminSidebar: React.FC = () => {
             </NavLink>
             <NavLink to="/admin/policies" className={linkClass}>
               <Settings className="w-4 h-4 shrink-0" />
-              Policies & Promos
+              Policies and Promos
             </NavLink>
           </>
         )}

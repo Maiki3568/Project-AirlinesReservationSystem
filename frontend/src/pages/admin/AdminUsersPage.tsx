@@ -85,7 +85,7 @@ export const AdminUsersPage: React.FC = () => {
       <section className="jetly-poster-band">
         <div className="jetly-page-container">
           <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Role Tables Management</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">User Accounts &amp; Roles</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">User Accounts and Roles</h1>
         </div>
       </section>
 
@@ -200,7 +200,7 @@ export const AdminUsersPage: React.FC = () => {
                     <thead>
                       <tr className="border-b border-[#E6DEC8] text-[#5C5B52] uppercase">
                         <th className="py-2 pr-3">User ID</th>
-                        <th className="py-2 pr-3">Name &amp; Contact</th>
+                        <th className="py-2 pr-3">Name and Contact</th>
                         <th className="py-2 pr-3">Roles</th>
                         <th className="py-2 pr-3">SkyMiles</th>
                         <th className="py-2 text-right">Manage Staff Roles</th>

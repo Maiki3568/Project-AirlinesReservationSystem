@@ -6,7 +6,7 @@ export const CancellationPolicyTable: React.FC<{ policies: CancellationPolicy[] 
   return (
     <div className="rounded-xl border border-[#ece5d5] bg-[#faf8f3] p-4">
       <h4 className="font-display text-sm font-bold text-[#123524] mb-2">
-        Ticket Cancellation & Refund Schedule
+        Ticket Cancellation and Refund Schedule
       </h4>
       <div className="overflow-x-auto">
         <table className="w-full text-xs text-left">

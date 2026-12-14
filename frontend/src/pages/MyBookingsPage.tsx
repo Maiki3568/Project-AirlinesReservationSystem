@@ -278,7 +278,7 @@ export const MyBookingsPage: React.FC = () => {
       const diff = updated.priceDifferencePaidOrRefunded || 0;
       const diffMsg =
         diff > 0
-          ? ` Charged ${formatCurrency(diff)} fare & change difference.`
+          ? ` Charged ${formatCurrency(diff)} fare and change difference.`
           : diff < 0
           ? ` Refunded ${formatCurrency(Math.abs(diff))} difference.`
           : '';
@@ -504,7 +504,7 @@ export const MyBookingsPage: React.FC = () => {
       <section className="jetly-poster-band">
         <div className="jetly-page-container">
           <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Manage Trips</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">My Bookings &amp; Ticket Status</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">My Bookings and Ticket Status</h1>
         </div>
       </section>
 
@@ -610,7 +610,7 @@ export const MyBookingsPage: React.FC = () => {
         <DialogContent className="bg-white border-[#E6DEC8] rounded-3xl sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl font-bold text-[#103222]">
-              Pay &amp; Issue E-Ticket
+              Pay and Issue E-Ticket
             </DialogTitle>
             <DialogDescription className="text-xs text-[#5C5B52]">
               Hold <strong className="font-mono-num text-[#103222]">{payTarget?.blockingNumber}</strong> &bull; Total{' '}

@@ -30,7 +30,7 @@ export const ETicketModal: React.FC<ETicketModalProps> = ({ reservation, onClose
                 Jetly Electronic Ticket
               </p>
               <DialogTitle className="font-display text-2xl font-bold text-[#103222]">
-                Boarding &amp; Itinerary Receipt
+                Boarding and Itinerary Receipt
               </DialogTitle>
             </div>
             <StatusBadge status="Paid" />
@@ -68,7 +68,7 @@ export const ETicketModal: React.FC<ETicketModalProps> = ({ reservation, onClose
                 <div className="text-[#5C5B52]">{reservation.customerEmail}</div>
               </div>
               <div>
-                <span className="text-[#6D6A61] block">Passengers &amp; Trip Type</span>
+                <span className="text-[#6D6A61] block">Passengers and Trip Type</span>
                 <strong className="text-[#103222]">
                   {reservation.tripType} &bull;{' '}
                   {reservation.passengers.map((p) => `${p.quantity}x ${p.name}`).join(', ')}

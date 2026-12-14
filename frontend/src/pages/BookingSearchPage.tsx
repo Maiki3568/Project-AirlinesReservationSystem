@@ -879,7 +879,7 @@ export const BookingSearchPage: React.FC = () => {
                   <h3 className="font-display text-xl font-bold text-[#103222]">
                     {createdReservation.status === 'Blocked'
                       ? 'Seat Hold Created — Payment Required'
-                      : 'Payment Succeeded & E-Ticket Issued'}
+                      : 'Payment Succeeded and E-Ticket Issued'}
                   </h3>
                   <p className="text-xs text-[#4B564E]">
                     {createdReservation.status === 'Blocked'
@@ -902,7 +902,7 @@ export const BookingSearchPage: React.FC = () => {
             <div className="grid sm:grid-cols-3 gap-4 bg-white rounded-xl p-4 border border-[#E6DEC8] items-center">
               <div>
                 <span className="text-[11px] text-[#706D64] uppercase font-semibold">
-                  {createdReservation.status === 'Confirmed' ? 'E-Ticket & PNR' : 'PNR / Hold Code'}
+                  {createdReservation.status === 'Confirmed' ? 'E-Ticket and PNR' : 'PNR / Hold Code'}
                 </span>
                 {createdReservation.ticketNumber && (
                   <p className="font-mono-num text-base font-bold text-[#103222]">
@@ -976,7 +976,7 @@ export const BookingSearchPage: React.FC = () => {
               <div className="jetly-card rounded-2xl p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Fare &amp; Policy Summary</p>
+                    <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Fare and Policy Summary</p>
                     <h3 className="font-display text-2xl font-bold text-[#103222]">Complete Your Reservation</h3>
                   </div>
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#103222] bg-[#F0EAD9] px-3.5 py-2 rounded-full font-mono-num">
@@ -1026,7 +1026,7 @@ export const BookingSearchPage: React.FC = () => {
                         </div>
                       )}
                       <div className="flex justify-between text-[#5C5B52]">
-                        <span>Taxes &amp; Airport Fees ({quote.taxRatePercent}%)</span>
+                        <span>Taxes and Airport Fees ({quote.taxRatePercent}%)</span>
                         <span className="font-mono-num">{formatCurrency(quote.taxAmount)}</span>
                       </div>
                       <div className="flex justify-between text-lg font-bold text-[#103222] pt-2 border-t border-[#E6DEC8]">

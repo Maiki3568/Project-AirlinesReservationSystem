@@ -184,9 +184,9 @@ export const AdminBookingManagementPage: React.FC = () => {
     <div className="min-h-[calc(100vh-180px)]">
       <section className="jetly-poster-band">
         <div className="jetly-page-container">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Clerk &amp; Admin Desk</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Clerk and Admin Desk</p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">
-            Admin Booking &amp; Ticket Management
+            Admin Booking and Ticket Management
           </h1>
         </div>
       </section>
@@ -226,7 +226,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                 </div>
 
                 <div className="lg:col-span-2">
-                  <label className="block text-xs font-semibold mb-1">Flight &amp; Route Schedule</label>
+                  <label className="block text-xs font-semibold mb-1">Flight and Route Schedule</label>
                   <select
                     value={selectedScheduleId}
                     onChange={(e) => setSelectedScheduleId(Number(e.target.value))}
@@ -241,7 +241,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Cabin &amp; Smoking</label>
+                  <label className="block text-xs font-semibold mb-1">Cabin and Smoking</label>
                   <select
                     value={selectedInventoryId}
                     onChange={(e) => setSelectedInventoryId(Number(e.target.value))}
@@ -272,7 +272,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                       className="flex-1 px-2 py-2 rounded-xl border border-[#DED4BA] text-xs bg-white"
                     >
                       <option value="Block">Hold</option>
-                      <option value="Buy">Pay &amp; Issue</option>
+                      <option value="Buy">Pay and Issue</option>
                     </select>
                   </div>
                 </div>
@@ -329,8 +329,8 @@ export const AdminBookingManagementPage: React.FC = () => {
                       <tr className="border-b border-[#E6DEC8] text-[#5C5B52] uppercase">
                         <th className="py-2 pr-3">Booking / Ticket</th>
                         <th className="py-2 pr-3">Passenger</th>
-                        <th className="py-2 pr-3">Flight &amp; Route</th>
-                        <th className="py-2 pr-3">Date &amp; Class</th>
+                        <th className="py-2 pr-3">Flight and Route</th>
+                        <th className="py-2 pr-3">Date and Class</th>
                         <th className="py-2 pr-3">Total</th>
                         <th className="py-2 pr-3">Status</th>
                         <th className="py-2 text-right">Actions</th>
@@ -429,7 +429,7 @@ export const AdminBookingManagementPage: React.FC = () => {
             amount={estimatedBuyTotal}
             busy={payBusy}
             serverError={payError}
-            submitLabel="Authorize Payment & Issue Ticket"
+            submitLabel="Authorize Payment and Issue Ticket"
             onSubmit={handleAdminBuySubmit}
           />
         </DialogContent>

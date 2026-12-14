@@ -244,7 +244,7 @@ export const FlightDetailsPage: React.FC = () => {
               </div>
 
               <div className="pt-4 border-t border-[#EFE8D8]">
-                <h4 className="font-display text-lg font-bold text-[#103222] mb-3">Seat Inventory &amp; Base Fares</h4>
+                <h4 className="font-display text-lg font-bold text-[#103222] mb-3">Seat Inventory and Base Fares</h4>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
                   {detail.seatTiers.map((t) => (
                     <div key={t.inventoryId} className="rounded-xl border border-[#E6DEC8] bg-[#FAF7F0]/90 p-3.5">

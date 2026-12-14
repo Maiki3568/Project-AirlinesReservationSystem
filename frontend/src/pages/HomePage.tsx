@@ -56,7 +56,7 @@ export const HomePage: React.FC = () => {
               Jetly Aviation Reservations
             </span>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-[3.1rem] font-bold text-[#103222] leading-[1.1]">
-              Save Time &amp; Fly with{' '}
+              Save Time and Fly with{' '}
               <span className="text-[#9A7B2C]">Quiet Comfort</span>
             </h1>
             <p className="text-sm sm:text-base text-[#4D564E] max-w-xl leading-relaxed">
@@ -126,7 +126,7 @@ export const HomePage: React.FC = () => {
                   className="w-full py-2.5 rounded-xl jetly-green-btn text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
                 >
                   <Search className="w-4 h-4" />
-                  Check Departure &amp; Arrival Times
+                  Check Departure and Arrival Times
                 </button>
               </form>
 
@@ -173,7 +173,7 @@ export const HomePage: React.FC = () => {
             <div className="w-9 h-9 rounded-xl bg-[#F0EAD9] text-[#9A7B2C] flex items-center justify-center">
               <Compass className="w-4 h-4" />
             </div>
-            <h3 className="font-display text-base font-bold text-[#103222]">Smart City &amp; Route Search</h3>
+            <h3 className="font-display text-base font-bold text-[#103222]">Smart City and Route Search</h3>
             <p className="text-xs sm:text-sm text-[#5C5B52] leading-relaxed">
               Resolves duplicate city names by state or country, suggests the nearest served airport with exact distance, and builds connecting itineraries.
             </p>
@@ -182,7 +182,7 @@ export const HomePage: React.FC = () => {
             <div className="w-9 h-9 rounded-xl bg-[#F0EAD9] text-[#9A7B2C] flex items-center justify-center">
               <Calendar className="w-4 h-4" />
             </div>
-            <h3 className="font-display text-base font-bold text-[#103222]">Flexible Hold &amp; Rescheduling</h3>
+            <h3 className="font-display text-base font-bold text-[#103222]">Flexible Hold and Rescheduling</h3>
             <p className="text-xs sm:text-sm text-[#5C5B52] leading-relaxed">
               Block tickets free of charge more than 14 days before departure, confirm anytime before the cutoff, or reschedule confirmed trips.
             </p>
@@ -191,7 +191,7 @@ export const HomePage: React.FC = () => {
             <div className="w-9 h-9 rounded-xl bg-[#F0EAD9] text-[#9A7B2C] flex items-center justify-center">
               <UserCheck className="w-4 h-4" />
             </div>
-            <h3 className="font-display text-base font-bold text-[#103222]">SkyMiles Rewards &amp; Alerts</h3>
+            <h3 className="font-display text-base font-bold text-[#103222]">SkyMiles Rewards and Alerts</h3>
             <p className="text-xs sm:text-sm text-[#5C5B52] leading-relaxed">
               Earn mileage automatically on every confirmed reservation and see instant disruption notices for any last-minute flight schedule change.
             </p>

@@ -426,7 +426,7 @@ public class ReservationService : IReservationService
         {
             if (dto.Payment == null)
             {
-                throw new ArgumentException($"Card payment details are required to pay the fare & reschedule difference of ${priceDiff:F2}.");
+                throw new ArgumentException($"Card payment details are required to pay the fare and reschedule difference of ${priceDiff:F2}.");
             }
             if (string.IsNullOrWhiteSpace(dto.IdempotencyKey))
             {

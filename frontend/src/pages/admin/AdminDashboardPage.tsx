@@ -75,7 +75,7 @@ export const AdminDashboardPage: React.FC = () => {
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Jetly Operations Overview</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">
-              Operational Analytics &amp; Dispatch Overview
+              Operational Analytics and Dispatch Overview
             </h1>
           </div>
           {isAdmin && (
@@ -86,7 +86,7 @@ export const AdminDashboardPage: React.FC = () => {
               className="px-5 py-2.5 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
             >
               <Play className="w-3.5 h-3.5" />
-              {runningJob ? 'Running Job...' : 'Run 3-Week Reminder & Expiry Job'}
+              {runningJob ? 'Running Job...' : 'Run 3-Week Reminder and Expiry Job'}
             </button>
           )}
         </div>
@@ -171,7 +171,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <div className="lg:col-span-8 jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-display text-xl font-bold text-[#103222]">Passenger Volume by Route</h2>
-                        <span className="text-xs text-[#5C5B52]">Booked passengers &amp; net route revenue</span>
+                        <span className="text-xs text-[#5C5B52]">Booked passengers and net route revenue</span>
                       </div>
                       {data.passengerVolumeByRoute.length === 0 ? (
                         <p className="text-sm text-[#5C5B52] py-8 text-center">No active passenger volume recorded yet.</p>
@@ -212,7 +212,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <div className="lg:col-span-4 jetly-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
                       <div>
                         <h2 className="font-display text-xl font-bold text-[#103222]">Fleet Reliability</h2>
-                        <p className="text-xs text-[#5C5B52]">On-time dispatch ratio &amp; cabin load factor</p>
+                        <p className="text-xs text-[#5C5B52]">On-time dispatch ratio and cabin load factor</p>
                       </div>
 
                       <div className="w-full h-44 flex items-center justify-center relative">

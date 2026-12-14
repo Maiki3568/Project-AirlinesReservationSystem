@@ -47,7 +47,7 @@ export const AdminPoliciesPage: React.FC = () => {
       <section className="jetly-poster-band">
         <div className="jetly-page-container">
           <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Business Rules Configuration</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">Policies &amp; Promotions</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">Policies and Promotions</h1>
         </div>
       </section>
 

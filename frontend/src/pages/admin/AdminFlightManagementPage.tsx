@@ -242,7 +242,7 @@ export const AdminFlightManagementPage: React.FC = () => {
     <div className="min-h-[calc(100vh-180px)]">
       <section className="jetly-poster-band">
         <div className="jetly-page-container">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Operations &amp; Schedules</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Operations and Schedules</p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">Admin Flight Management</h1>
         </div>
       </section>
@@ -389,7 +389,7 @@ export const AdminFlightManagementPage: React.FC = () => {
                             <tr className="border-b border-[#E6DEC8] text-[#5C5B52] uppercase">
                               <th className="py-2.5 pr-3">Flight ID</th>
                               <th className="py-2.5 pr-3">Route</th>
-                              <th className="py-2.5 pr-3">Date &amp; UTC Departure</th>
+                              <th className="py-2.5 pr-3">Date and UTC Departure</th>
                               <th className="py-2.5 pr-3">Status</th>
                               <th className="py-2.5 pr-3">Seats</th>
                               <th className="py-2.5 text-right">Actions</th>
@@ -1124,7 +1124,7 @@ export const AdminFlightManagementPage: React.FC = () => {
                       <tr className="border-b border-[#E6DEC8] text-[#5C5B52] uppercase">
                         <th className="py-2 pr-3">Passenger</th>
                         <th className="py-2 pr-3">Contact</th>
-                        <th className="py-2 pr-3">Booking Code &amp; Seat Tier</th>
+                        <th className="py-2 pr-3">Booking Code and Seat Tier</th>
                         <th className="py-2 pr-3">Travelers</th>
                         <th className="py-2 pr-3">Booking Status</th>
                         <th className="py-2 text-right">Payment</th>

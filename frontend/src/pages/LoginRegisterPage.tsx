@@ -133,7 +133,7 @@ export const LoginRegisterPage: React.FC = () => {
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-[#D8B85E] shrink-0" />
-                Real-time ticket status &amp; schedule alerts
+                Real-time ticket status and schedule alerts
               </li>
             </ul>
           </div>

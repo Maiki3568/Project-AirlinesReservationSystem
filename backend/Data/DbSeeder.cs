@@ -443,7 +443,7 @@ public static class DbSeeder
         }
 
         logger?.LogInformation(
-            "Seed & Data Audit Summary -> Cities: {Cities}, Routes: {Routes}, Flights: {Flights}, UpcomingSchedules: {Schedules}, SeatInventories: {Inventories}, Users: {Users}, Reservations: {Reservations}",
+            "Seed and Data Audit Summary -> Cities: {Cities}, Routes: {Routes}, Flights: {Flights}, UpcomingSchedules: {Schedules}, SeatInventories: {Inventories}, Users: {Users}, Reservations: {Reservations}",
             await db.Cities.CountAsync(),
             await db.Routes.CountAsync(),
             await db.Flights.CountAsync(),
