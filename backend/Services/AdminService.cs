@@ -60,8 +60,8 @@ public class AdminService : IAdminService
 
         var payments = await _db.Payments.ToListAsync();
         decimal NetRevenue(IEnumerable<Payment> list) =>
-            list.Where(p => p.PaymentType == "Charge").Sum(p => p.Amount) -
-            list.Where(p => p.PaymentType == "Refund").Sum(p => p.Amount);
+            list.Where(p => p.PaymentType == "Charge" && (p.Status is "Succeeded" or "Refunded" or "PartiallyRefunded")).Sum(p => p.Amount) -
+            list.Where(p => p.PaymentType == "Refund" && p.Status == "Succeeded").Sum(p => p.Amount);
 
         var routeVolumes = reservations
             .Where(r => r.Status != "Cancelled")
@@ -528,14 +528,15 @@ public class AdminService : IAdminService
             var breakdown = string.Join(", ", r.ReservationPassengerTypes
                 .OrderBy(p => p.PassengerTypeId)
                 .Select(p => $"{p.Quantity} {p.PassengerType.Name}"));
-            var charges = r.Payments.Where(p => p.PaymentType == "Charge").Sum(p => p.Amount);
-            var refunds = r.Payments.Where(p => p.PaymentType == "Refund").Sum(p => p.Amount);
+            var charges = r.Payments.Where(p => p.PaymentType == "Charge" && (p.Status is "Succeeded" or "Refunded" or "PartiallyRefunded")).Sum(p => p.Amount);
+            var refunds = r.Payments.Where(p => p.PaymentType == "Refund" && p.Status == "Succeeded").Sum(p => p.Amount);
             var netPaid = Math.Max(0m, charges - refunds);
             var latestCard = r.Payments.OrderByDescending(p => p.PaymentDate).Select(p => p.CardLast4).FirstOrDefault();
             var paymentStatus = r.Status switch
             {
                 "Confirmed" => netPaid > 0m ? "Paid" : "Confirmed",
                 "Blocked" => "On Hold (Unpaid)",
+                "Expired" => "Expired",
                 "Cancelled" => refunds > 0m ? "Refunded" : "Cancelled",
                 _ => r.Status
             };
@@ -551,6 +552,7 @@ public class AdminService : IAdminService
                 BookingCode = r.ConfirmationNumber ?? r.BlockingNumber ?? r.CancellationNumber ?? $"#{r.ReservationId}",
                 BlockingNumber = r.BlockingNumber,
                 ConfirmationNumber = r.ConfirmationNumber,
+                TicketNumber = r.TicketNumber,
                 ReservationStatus = r.Status,
                 TripType = r.TripType,
                 Direction = l.Direction,
@@ -585,7 +587,7 @@ public class AdminService : IAdminService
         };
     }
 
-    public async Task<ReservationDetailDto> BookForCustomerAsync(AdminBookForUserDto dto)
+    public async Task<ReservationDetailDto> BookForCustomerAsync(AdminBookForUserDto dto, string? processedByUserId = null)
     {
         var req = new CreateReservationRequestDto
         {
@@ -594,12 +596,14 @@ public class AdminService : IAdminService
             ReturnInventoryIds = dto.ReturnInventoryIds,
             Passengers = dto.Passengers,
             PromotionId = dto.PromotionId,
+            IdempotencyKey = dto.IdempotencyKey,
+            Payment = dto.Payment,
             CardNumber = dto.CardNumber
         };
 
         return dto.Action.Equals("Block", StringComparison.OrdinalIgnoreCase)
-            ? await _resService.BlockReservationAsync(dto.CustomerUserId, req)
-            : await _resService.BuyReservationAsync(dto.CustomerUserId, req);
+            ? await _resService.BlockReservationAsync(dto.CustomerUserId, req, processedByUserId)
+            : await _resService.BuyReservationAsync(dto.CustomerUserId, req, processedByUserId);
     }
 
     public async Task<List<AdminUserDto>> GetUsersAsync()

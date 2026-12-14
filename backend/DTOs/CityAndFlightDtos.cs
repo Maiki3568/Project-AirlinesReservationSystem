@@ -138,6 +138,8 @@ public class FlightQuoteResponseDto
     public decimal Subtotal { get; set; }
     public decimal DiscountPercent { get; set; }
     public decimal DiscountAmount { get; set; }
+    public decimal TaxRatePercent { get; set; }
+    public decimal TaxAmount { get; set; }
     public decimal TotalAmount { get; set; }
     public int TotalPassengers { get; set; }
     public int EstimatedSkyMiles { get; set; }

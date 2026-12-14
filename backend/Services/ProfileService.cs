@@ -46,7 +46,15 @@ public class ProfileService : IProfileService
         user.Customer.Address = dto.Address.Trim();
         user.Customer.Sex = dto.Sex;
         user.Customer.Age = dto.Age;
-        user.Customer.PreferredCardNumber = dto.PreferredCardNumber.Trim();
+        var rawCard = (dto.PreferredCardNumber ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(rawCard))
+        {
+            var digits = new string(rawCard.Where(char.IsDigit).ToArray());
+            if (digits.Length >= 4)
+            {
+                user.Customer.PreferredCardNumber = $"**** **** **** {digits[^4..]}";
+            }
+        }
 
         await _uow.SaveChangesAsync();
         return MapProfile(user);

@@ -174,6 +174,8 @@ public class AdminBookForUserDto
     [Required]
     public List<PassengerCountDto> Passengers { get; set; } = new();
     public int? PromotionId { get; set; }
+    public string? IdempotencyKey { get; set; }
+    public PaymentCardInputDto? Payment { get; set; }
     public string? CardNumber { get; set; }
 }
 
@@ -255,6 +257,7 @@ public class SchedulePassengerDto
     public string BookingCode { get; set; } = string.Empty;
     public string? BlockingNumber { get; set; }
     public string? ConfirmationNumber { get; set; }
+    public string? TicketNumber { get; set; }
     public string ReservationStatus { get; set; } = string.Empty;
     public string TripType { get; set; } = string.Empty;
     public string Direction { get; set; } = string.Empty;

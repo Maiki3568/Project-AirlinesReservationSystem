@@ -33,6 +33,7 @@ builder.Services.AddScoped<IRouteSearchService, RouteSearchService>();
 builder.Services.AddScoped<IFlightService, FlightService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IPaymentGateway, SimulatedPaymentGateway>();
 
 builder.Services.AddSingleton<ReservationLifecycleService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ReservationLifecycleService>());

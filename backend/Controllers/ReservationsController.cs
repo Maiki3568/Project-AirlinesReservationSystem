@@ -46,6 +46,13 @@ public class ReservationsController : ControllerBase
         return Ok(await _resService.BuyReservationAsync(userId, dto));
     }
 
+    [HttpPost("pay")]
+    public async Task<ActionResult<ReservationDetailDto>> Pay([FromBody] PayReservationRequestDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        return Ok(await _resService.PayReservationAsync(userId, dto));
+    }
+
     [HttpPost("confirm")]
     public async Task<ActionResult<ReservationDetailDto>> Confirm([FromBody] ConfirmReservationRequestDto dto)
     {

@@ -50,12 +50,13 @@ public interface IFlightService
 
 public interface IReservationService
 {
-    Task<ReservationDetailDto> BlockReservationAsync(string userId, CreateReservationRequestDto dto);
-    Task<ReservationDetailDto> BuyReservationAsync(string userId, CreateReservationRequestDto dto);
-    Task<ReservationDetailDto> ConfirmBlockedReservationAsync(string userId, ConfirmReservationRequestDto dto, bool isStaff = false);
-    Task<ReservationDetailDto> RescheduleReservationAsync(string userId, RescheduleReservationRequestDto dto, bool isStaff = false);
+    Task<ReservationDetailDto> BlockReservationAsync(string userId, CreateReservationRequestDto dto, string? processedByUserId = null);
+    Task<ReservationDetailDto> BuyReservationAsync(string userId, CreateReservationRequestDto dto, string? processedByUserId = null);
+    Task<ReservationDetailDto> PayReservationAsync(string userId, PayReservationRequestDto dto, bool isStaff = false, string? processedByUserId = null);
+    Task<ReservationDetailDto> ConfirmBlockedReservationAsync(string userId, ConfirmReservationRequestDto dto, bool isStaff = false, string? processedByUserId = null);
+    Task<ReservationDetailDto> RescheduleReservationAsync(string userId, RescheduleReservationRequestDto dto, bool isStaff = false, string? processedByUserId = null);
     Task<CancelPreviewDto> GetCancelPreviewAsync(string userId, string code, bool isStaff = false);
-    Task<ReservationDetailDto> CancelReservationAsync(string userId, CancelReservationRequestDto dto, bool isStaff = false);
+    Task<ReservationDetailDto> CancelReservationAsync(string userId, CancelReservationRequestDto dto, bool isStaff = false, string? processedByUserId = null);
     Task<ReservationDetailDto> GetReservationStatusAsync(string userId, string code, bool isStaff = false);
     Task<List<ReservationDetailDto>> GetMyReservationsAsync(string userId, string? status = null);
 }
@@ -83,7 +84,7 @@ public interface IAdminService
     Task<SeatTierDto> UpsertScheduleInventoryAsync(int scheduleId, UpsertSeatInventoryDto dto);
     Task<SchedulePassengersResponseDto> GetSchedulePassengersAsync(int scheduleId);
     Task<List<ReservationDetailDto>> GetAllReservationsAsync(string? search = null, string? status = null);
-    Task<ReservationDetailDto> BookForCustomerAsync(AdminBookForUserDto dto);
+    Task<ReservationDetailDto> BookForCustomerAsync(AdminBookForUserDto dto, string? processedByUserId = null);
     Task<List<AdminUserDto>> GetUsersAsync();
     Task<AdminUserDto> CreateStaffUserAsync(CreateStaffUserDto dto);
     Task<AdminUserDto> UpdateUserRolesAsync(string userId, UpdateUserRolesDto dto);

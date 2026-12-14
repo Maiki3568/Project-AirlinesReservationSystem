@@ -1,6 +1,5 @@
 using Ars.Api.Data;
 using Ars.Api.DTOs;
-using Ars.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services.Background;
@@ -29,7 +28,7 @@ public class ReservationLifecycleService : BackgroundService
                 _logger.LogError(ex, "Error running ReservationLifecycleService.");
             }
 
-            await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
+            await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
         }
     }
 
@@ -43,7 +42,8 @@ public class ReservationLifecycleService : BackgroundService
             policies.FirstOrDefault(p => p.PolicyKey == "ReminderDaysBefore")?.PolicyValue,
             out var rDays) ? rDays : 21;
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var nowUtc = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(nowUtc);
         var blocked = await db.Reservations
             .Include(r => r.Customer).ThenInclude(c => c.UserAccount)
             .Include(r => r.ReservationPassengerTypes)
@@ -56,17 +56,20 @@ public class ReservationLifecycleService : BackgroundService
 
         foreach (var res in blocked)
         {
-            if (res.ConfirmByDate.HasValue && today > res.ConfirmByDate.Value)
+            var isExpired = (res.HoldExpiresAtUtc.HasValue && nowUtc > res.HoldExpiresAtUtc.Value) ||
+                            (res.ConfirmByDate.HasValue && today > res.ConfirmByDate.Value);
+
+            if (isExpired)
             {
                 var pax = res.ReservationPassengerTypes.Sum(p => p.Quantity);
                 foreach (var leg in res.ReservationLegs)
                 {
                     leg.SeatInventory.AvailableSeats += pax;
                 }
-                res.Status = "Cancelled";
-                res.CancellationNumber = $"CXL-EXP{res.ReservationId:D5}";
+                res.Status = "Expired";
+                res.CancellationNumber ??= $"EXP-JT{res.ReservationId:D6}";
                 autoCancelled++;
-                _logger.LogInformation("Auto-cancelled expired blocked reservation {ReservationId} ({BlockingNumber}).", res.ReservationId, res.BlockingNumber);
+                _logger.LogInformation("Expired unpaid hold reservation {ReservationId} ({BlockingNumber}).", res.ReservationId, res.BlockingNumber);
                 continue;
             }
 
@@ -76,7 +79,7 @@ public class ReservationLifecycleService : BackgroundService
                 var daysUntil = earliestDate.DayNumber - today.DayNumber;
                 if (daysUntil <= reminderDays)
                 {
-                    res.ReminderSentAt = DateTime.UtcNow;
+                    res.ReminderSentAt = nowUtc;
                     remindersSent++;
                     _logger.LogInformation(
                         "Sent 3-week confirmation reminder email to {Email} for blocking {BlockingNumber} (confirm by {ConfirmByDate}).",

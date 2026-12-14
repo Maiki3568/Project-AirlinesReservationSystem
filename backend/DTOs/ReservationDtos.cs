@@ -2,6 +2,21 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Ars.Api.DTOs;
 
+public class PaymentCardInputDto
+{
+    [Required, MaxLength(100)]
+    public string CardholderName { get; set; } = string.Empty;
+
+    [Required, MaxLength(25)]
+    public string CardNumber { get; set; } = string.Empty;
+
+    [Required, MaxLength(7)]
+    public string CardExpiry { get; set; } = string.Empty;
+
+    [Required, MaxLength(4)]
+    public string Cvv { get; set; } = string.Empty;
+}
+
 public class CreateReservationRequestDto
 {
     [Required]
@@ -16,13 +31,31 @@ public class CreateReservationRequestDto
     public List<PassengerCountDto> Passengers { get; set; } = new();
 
     public int? PromotionId { get; set; }
+    public bool ForCheckout { get; set; }
+    public string? IdempotencyKey { get; set; }
+    public PaymentCardInputDto? Payment { get; set; }
     public string? CardNumber { get; set; }
+}
+
+public class PayReservationRequestDto
+{
+    [Required]
+    public string ReservationCode { get; set; } = string.Empty;
+
+    [Required, MaxLength(64)]
+    public string IdempotencyKey { get; set; } = string.Empty;
+
+    [Required]
+    public PaymentCardInputDto Payment { get; set; } = null!;
 }
 
 public class ConfirmReservationRequestDto
 {
     [Required]
     public string BlockingNumber { get; set; } = string.Empty;
+
+    public string? IdempotencyKey { get; set; }
+    public PaymentCardInputDto? Payment { get; set; }
     public string? CardNumber { get; set; }
 }
 
@@ -36,6 +69,8 @@ public class RescheduleReservationRequestDto
 
     public List<int> NewReturnInventoryIds { get; set; } = new();
 
+    public string? IdempotencyKey { get; set; }
+    public PaymentCardInputDto? Payment { get; set; }
     public string? CardNumber { get; set; }
 }
 
@@ -87,8 +122,16 @@ public class PaymentDto
 {
     public int PaymentId { get; set; }
     public string PaymentType { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
     public decimal Amount { get; set; }
     public string CardLast4 { get; set; } = string.Empty;
+    public string? CardBrand { get; set; }
+    public string? CardExpiry { get; set; }
+    public string? IdempotencyKey { get; set; }
+    public string? GatewayTransactionId { get; set; }
+    public string? FailureReason { get; set; }
+    public int? ParentPaymentId { get; set; }
+    public string? ProcessedByUserId { get; set; }
     public DateTime PaymentDate { get; set; }
 }
 
@@ -104,13 +147,16 @@ public class ReservationDetailDto
     public string? BlockingNumber { get; set; }
     public string? ConfirmationNumber { get; set; }
     public string? CancellationNumber { get; set; }
+    public string? TicketNumber { get; set; }
     public string Status { get; set; } = string.Empty;
     public string TripType { get; set; } = string.Empty;
     public DateTime BookingDate { get; set; }
     public DateOnly? ConfirmByDate { get; set; }
+    public DateTime? HoldExpiresAtUtc { get; set; }
     public DateTime? ReminderSentAt { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal? RefundAmount { get; set; }
+    public string? ProcessedByUserId { get; set; }
     public bool HasAnyLastMinuteChange { get; set; }
     public decimal? PriceDifferencePaidOrRefunded { get; set; }
     public int? SkyMilesChanged { get; set; }

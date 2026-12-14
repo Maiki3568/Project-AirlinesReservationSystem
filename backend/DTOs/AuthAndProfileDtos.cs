@@ -31,7 +31,7 @@ public class RegisterRequestDto
     [Range(1, 120)]
     public byte Age { get; set; }
 
-    [Required, MinLength(12), MaxLength(19)]
+    [MaxLength(19)]
     public string PreferredCardNumber { get; set; } = string.Empty;
 }
 
@@ -99,6 +99,6 @@ public class UpdateProfileDto
     [Range(1, 120)]
     public byte Age { get; set; }
 
-    [Required, MinLength(12), MaxLength(19)]
+    [MaxLength(19)]
     public string PreferredCardNumber { get; set; } = string.Empty;
 }
