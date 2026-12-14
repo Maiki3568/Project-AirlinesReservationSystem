@@ -101,17 +101,38 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ArsDbContext>();
     var connection = db.Database.GetDbConnection();
     await connection.OpenAsync();
-    using var cmd = connection.CreateCommand();
-    cmd.CommandText = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'City'";
-    var existsObj = await cmd.ExecuteScalarAsync();
-    var tablesExist = Convert.ToInt32(existsObj) > 0;
+    using (var cmd = connection.CreateCommand())
+    {
+        cmd.CommandText = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'City'";
+        var existsObj = await cmd.ExecuteScalarAsync();
+        var tablesExist = Convert.ToInt32(existsObj) > 0;
+        app.Logger.LogInformation("Database connection established. Schema present: {TablesExist}", tablesExist);
+
+        if (tablesExist)
+        {
+            cmd.CommandText = @"
+                IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.__EFMigrationsHistory (
+                        MigrationId nvarchar(150) NOT NULL,
+                        ProductVersion nvarchar(32) NOT NULL,
+                        CONSTRAINT PK___EFMigrationsHistory PRIMARY KEY (MigrationId)
+                    );
+                END
+                IF NOT EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'20261204070228_InitialCreate')
+                BEGIN
+                    INSERT INTO dbo.__EFMigrationsHistory (MigrationId, ProductVersion)
+                    VALUES (N'20261204070228_InitialCreate', N'10.0.0');
+                END";
+            await cmd.ExecuteNonQueryAsync();
+        }
+    }
     await connection.CloseAsync();
 
-    app.Logger.LogInformation("Database connection established. Schema present: {TablesExist}", tablesExist);
-
-    if (!tablesExist)
+    var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+    if (pending.Count > 0)
     {
-        app.Logger.LogInformation("Applying EF Core InitialCreate migrations...");
+        app.Logger.LogInformation("Applying pending EF Core migrations: {Migrations}", string.Join(", ", pending));
         await db.Database.MigrateAsync();
     }
 

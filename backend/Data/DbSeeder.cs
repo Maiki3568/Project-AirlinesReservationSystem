@@ -61,13 +61,20 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.AirlinePolicies.AnyAsync())
+        var requiredPolicies = new[]
         {
-            db.AirlinePolicies.AddRange(
-                new AirlinePolicy { PolicyKey = "BlockCutoffDays", PolicyValue = "14", Description = "Blocking not allowed within 2 weeks of departure; final decision due 2 weeks before" },
-                new AirlinePolicy { PolicyKey = "ReminderDaysBefore", PolicyValue = "21", Description = "Reminder email 3 weeks before departure" },
-                new AirlinePolicy { PolicyKey = "MaxAdvanceBookingDays", PolicyValue = "365", Description = "Calendar hides dates further ahead than this" }
-            );
+            new AirlinePolicy { PolicyKey = "BlockCutoffDays", PolicyValue = "14", Description = "Blocking not allowed within 2 weeks of departure; final decision due 2 weeks before" },
+            new AirlinePolicy { PolicyKey = "ReminderDaysBefore", PolicyValue = "21", Description = "Reminder email 3 weeks before departure" },
+            new AirlinePolicy { PolicyKey = "MaxAdvanceBookingDays", PolicyValue = "365", Description = "Calendar hides dates further ahead than this" },
+            new AirlinePolicy { PolicyKey = "TaxRatePercent", PolicyValue = "10", Description = "Government taxes and airport fees percentage applied at checkout" },
+            new AirlinePolicy { PolicyKey = "HoldDurationMinutes", PolicyValue = "30", Description = "Checkout hold duration in minutes before automatic release" },
+            new AirlinePolicy { PolicyKey = "RescheduleFee", PolicyValue = "25", Description = "Standard change fee applied when rescheduling confirmed tickets" }
+        };
+        var existingPolicyKeys = await db.AirlinePolicies.Select(p => p.PolicyKey).ToListAsync();
+        var missingPolicies = requiredPolicies.Where(p => !existingPolicyKeys.Contains(p.PolicyKey)).ToList();
+        if (missingPolicies.Count > 0)
+        {
+            db.AirlinePolicies.AddRange(missingPolicies);
             await db.SaveChangesAsync();
         }
 
@@ -326,7 +333,7 @@ public static class DbSeeder
                     Address = "350 Fifth Avenue, Suite 4200, New York, NY",
                     Sex = "Male",
                     Age = 34,
-                    PreferredCardNumber = "4532881099214821",
+                    PreferredCardNumber = "**** **** **** 4821",
                     SkyMiles = 12450
                 },
                 new Customer
@@ -335,7 +342,7 @@ public static class DbSeeder
                     Address = "22 Bishopsgate, London EC2N 4BQ, UK",
                     Sex = "Female",
                     Age = 29,
-                    PreferredCardNumber = "5412751234128890",
+                    PreferredCardNumber = "**** **** **** 8890",
                     SkyMiles = 5200
                 }
             );
@@ -389,6 +396,7 @@ public static class DbSeeder
                     UserId = "alexchen",
                     PromotionId = promo?.PromotionId,
                     ConfirmationNumber = "CNF-JT88421",
+                    TicketNumber = "176-0000088421",
                     Status = "Confirmed",
                     TripType = "OneWay",
                     BookingDate = DateTime.UtcNow.AddDays(-5),
@@ -396,7 +404,7 @@ public static class DbSeeder
                 };
                 r1.ReservationPassengerTypes.Add(new ReservationPassengerType { PassengerTypeId = adultType.PassengerTypeId, Quantity = 1 });
                 r1.ReservationLegs.Add(new ReservationLeg { InventoryId = inv1.InventoryId, LegOrder = 1, Direction = "Onward", FareAmount = Math.Round(inv1.BaseFare * 1.20m, 2) });
-                r1.Payments.Add(new Payment { PaymentType = "Charge", Amount = r1.TotalAmount, CardLast4 = "4821", PaymentDate = DateTime.UtcNow.AddDays(-5) });
+                r1.Payments.Add(new Payment { PaymentType = "Charge", Status = "Succeeded", Amount = r1.TotalAmount, CardLast4 = "4821", CardBrand = "Visa", CardExpiry = "12/29", GatewayTransactionId = "TXN-SEED-0001", PaymentDate = DateTime.UtcNow.AddDays(-5) });
 
                 var r2 = new Reservation
                 {
@@ -406,6 +414,7 @@ public static class DbSeeder
                     TripType = "OneWay",
                     BookingDate = DateTime.UtcNow.AddDays(-2),
                     ConfirmByDate = farSchedule.FlightDate.AddDays(-14),
+                    HoldExpiresAtUtc = farSchedule.FlightDate.AddDays(-14).ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc),
                     TotalAmount = Math.Round(inv2.BaseFare * 0.90m * 2m, 2)
                 };
                 r2.ReservationPassengerTypes.Add(new ReservationPassengerType { PassengerTypeId = adultType.PassengerTypeId, Quantity = 2 });
@@ -415,6 +424,7 @@ public static class DbSeeder
                 {
                     UserId = "sarahj",
                     ConfirmationNumber = "CNF-JT87903",
+                    TicketNumber = "176-0000087903",
                     Status = "Confirmed",
                     TripType = "OneWay",
                     BookingDate = DateTime.UtcNow.AddDays(-1),
@@ -422,7 +432,7 @@ public static class DbSeeder
                 };
                 r3.ReservationPassengerTypes.Add(new ReservationPassengerType { PassengerTypeId = adultType.PassengerTypeId, Quantity = 1 });
                 r3.ReservationLegs.Add(new ReservationLeg { InventoryId = inv3.InventoryId, LegOrder = 1, Direction = "Onward", FareAmount = r3.TotalAmount });
-                r3.Payments.Add(new Payment { PaymentType = "Charge", Amount = r3.TotalAmount, CardLast4 = "8890", PaymentDate = DateTime.UtcNow.AddDays(-1) });
+                r3.Payments.Add(new Payment { PaymentType = "Charge", Status = "Succeeded", Amount = r3.TotalAmount, CardLast4 = "8890", CardBrand = "Mastercard", CardExpiry = "11/28", GatewayTransactionId = "TXN-SEED-0002", PaymentDate = DateTime.UtcNow.AddDays(-1) });
 
                 db.Reservations.AddRange(r1, r2, r3);
                 await db.SaveChangesAsync();

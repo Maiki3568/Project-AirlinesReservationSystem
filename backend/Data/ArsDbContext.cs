@@ -139,6 +139,7 @@ public class ArsDbContext : DbContext
             });
             entity.HasKey(e => e.InventoryId).HasName("PK_SeatInventory");
             entity.Property(e => e.BaseFare).HasColumnType("decimal(10,2)").IsRequired();
+            entity.Property(e => e.RowVersion).IsRowVersion().HasColumnName("RowVersion");
             entity.HasIndex(e => new { e.ScheduleId, e.CabinClassId, e.SmokingOptionId }).IsUnique().HasDatabaseName("UQ_SI_Combo");
             entity.HasOne(e => e.FlightSchedule)
                 .WithMany(s => s.SeatInventories)
@@ -278,7 +279,7 @@ public class ArsDbContext : DbContext
         {
             entity.ToTable("Reservation", "dbo", t =>
             {
-                t.HasCheckConstraint("CK_Res_Status", "Status IN ('Blocked','Confirmed','Cancelled')");
+                t.HasCheckConstraint("CK_Res_Status", "Status IN ('Blocked','Confirmed','Cancelled','Expired')");
                 t.HasCheckConstraint("CK_Res_Trip", "TripType IN ('OneWay','RoundTrip')");
                 t.HasCheckConstraint("CK_Res_Block", "Status <> 'Blocked' OR BlockingNumber IS NOT NULL");
                 t.HasCheckConstraint("CK_Res_Conf", "Status <> 'Confirmed' OR ConfirmationNumber IS NOT NULL");
@@ -290,16 +291,20 @@ public class ArsDbContext : DbContext
             entity.Property(e => e.BlockingNumber).HasMaxLength(20).IsUnicode(false);
             entity.Property(e => e.ConfirmationNumber).HasMaxLength(20).IsUnicode(false);
             entity.Property(e => e.CancellationNumber).HasMaxLength(20).IsUnicode(false);
+            entity.Property(e => e.TicketNumber).HasMaxLength(25).IsUnicode(false);
             entity.Property(e => e.Status).HasMaxLength(10).IsUnicode(false).IsRequired();
             entity.Property(e => e.TripType).HasMaxLength(10).IsUnicode(false).IsRequired();
             entity.Property(e => e.BookingDate).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()").IsRequired();
             entity.Property(e => e.ConfirmByDate).HasColumnType("date");
+            entity.Property(e => e.HoldExpiresAtUtc).HasColumnType("datetime2(0)");
             entity.Property(e => e.ReminderSentAt).HasColumnType("datetime2(0)");
             entity.Property(e => e.TotalAmount).HasColumnType("decimal(12,2)").IsRequired();
             entity.Property(e => e.RefundAmount).HasColumnType("decimal(12,2)");
+            entity.Property(e => e.ProcessedByUserId).HasMaxLength(30).IsUnicode(false);
             entity.HasIndex(e => e.BlockingNumber).IsUnique().HasFilter("[BlockingNumber] IS NOT NULL").HasDatabaseName("UQ_Res_Blocking");
             entity.HasIndex(e => e.ConfirmationNumber).IsUnique().HasFilter("[ConfirmationNumber] IS NOT NULL").HasDatabaseName("UQ_Res_Confirmation");
             entity.HasIndex(e => e.CancellationNumber).IsUnique().HasFilter("[CancellationNumber] IS NOT NULL").HasDatabaseName("UQ_Res_Cancellation");
+            entity.HasIndex(e => e.TicketNumber).IsUnique().HasFilter("[TicketNumber] IS NOT NULL").HasDatabaseName("UQ_Res_Ticket");
             entity.HasIndex(e => e.UserId).HasDatabaseName("IX_Res_User");
             entity.HasOne(e => e.Customer)
                 .WithMany(c => c.Reservations)
@@ -311,6 +316,11 @@ public class ArsDbContext : DbContext
                 .HasForeignKey(e => e.PromotionId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Res_Promotion");
+            entity.HasOne(e => e.ProcessedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.ProcessedByUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Res_ProcessedBy");
         });
 
         modelBuilder.Entity<ReservationPassengerType>(entity =>
@@ -363,19 +373,38 @@ public class ArsDbContext : DbContext
             entity.ToTable("Payment", "dbo", t =>
             {
                 t.HasCheckConstraint("CK_Pay_Type", "PaymentType IN ('Charge','Refund')");
+                t.HasCheckConstraint("CK_Pay_Status", "Status IN ('Pending','Succeeded','Failed','Refunded','PartiallyRefunded')");
                 t.HasCheckConstraint("CK_Pay_Amount", "Amount > 0");
             });
             entity.HasKey(e => e.PaymentId).HasName("PK_Payment");
             entity.Property(e => e.PaymentType).HasMaxLength(10).IsUnicode(false).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(20).IsUnicode(false).HasDefaultValue("Succeeded").IsRequired();
             entity.Property(e => e.Amount).HasColumnType("decimal(12,2)").IsRequired();
             entity.Property(e => e.CardLast4).HasColumnType("char(4)").IsRequired();
+            entity.Property(e => e.CardBrand).HasMaxLength(20).IsUnicode(false);
+            entity.Property(e => e.CardExpiry).HasMaxLength(7).IsUnicode(false);
+            entity.Property(e => e.IdempotencyKey).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.GatewayTransactionId).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.FailureReason).HasMaxLength(255);
+            entity.Property(e => e.ProcessedByUserId).HasMaxLength(30).IsUnicode(false);
             entity.Property(e => e.PaymentDate).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()").IsRequired();
             entity.HasIndex(e => e.ReservationId).HasDatabaseName("IX_Pay_Reservation");
+            entity.HasIndex(e => e.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL").HasDatabaseName("UQ_Pay_Idempotency");
             entity.HasOne(e => e.Reservation)
                 .WithMany(r => r.Payments)
                 .HasForeignKey(e => e.ReservationId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Pay_Reservation");
+            entity.HasOne(e => e.ParentPayment)
+                .WithMany()
+                .HasForeignKey(e => e.ParentPaymentId)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Pay_Parent");
+            entity.HasOne(e => e.ProcessedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.ProcessedByUserId)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Pay_ProcessedBy");
         });
     }
 }
