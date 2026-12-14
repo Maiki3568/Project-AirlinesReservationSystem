@@ -114,6 +114,7 @@ CREATE TABLE dbo.SeatInventory (
     TotalSeats      INT           NOT NULL,
     AvailableSeats  INT           NOT NULL,
     BaseFare        DECIMAL(10,2) NOT NULL,
+    RowVersion      ROWVERSION    NOT NULL,
     CONSTRAINT PK_SeatInventory PRIMARY KEY (InventoryId),
     CONSTRAINT FK_SI_Schedule FOREIGN KEY (ScheduleId)      REFERENCES dbo.FlightSchedule(ScheduleId),
     CONSTRAINT FK_SI_Cabin    FOREIGN KEY (CabinClassId)    REFERENCES dbo.CabinClass(CabinClassId),
@@ -226,17 +227,21 @@ CREATE TABLE dbo.Reservation (
     BlockingNumber     VARCHAR(20)   NULL,
     ConfirmationNumber VARCHAR(20)   NULL,
     CancellationNumber VARCHAR(20)   NULL,
+    TicketNumber       VARCHAR(25)   NULL,
     Status             VARCHAR(10)   NOT NULL,
     TripType           VARCHAR(10)   NOT NULL,
     BookingDate        DATETIME2(0)  NOT NULL CONSTRAINT DF_Res_Booking DEFAULT (SYSUTCDATETIME()),
     ConfirmByDate      DATE          NULL,
+    HoldExpiresAtUtc   DATETIME2(0)  NULL,
     ReminderSentAt     DATETIME2(0)  NULL,
     TotalAmount        DECIMAL(12,2) NOT NULL,
     RefundAmount       DECIMAL(12,2) NULL,
+    ProcessedByUserId  VARCHAR(30)   NULL,
     CONSTRAINT PK_Reservation PRIMARY KEY (ReservationId),
-    CONSTRAINT FK_Res_Customer  FOREIGN KEY (UserId)      REFERENCES dbo.Customer(UserId),
-    CONSTRAINT FK_Res_Promotion FOREIGN KEY (PromotionId) REFERENCES dbo.Promotion(PromotionId),
-    CONSTRAINT CK_Res_Status CHECK (Status IN ('Blocked','Confirmed','Cancelled')),
+    CONSTRAINT FK_Res_Customer    FOREIGN KEY (UserId)            REFERENCES dbo.Customer(UserId),
+    CONSTRAINT FK_Res_Promotion   FOREIGN KEY (PromotionId)       REFERENCES dbo.Promotion(PromotionId),
+    CONSTRAINT FK_Res_ProcessedBy FOREIGN KEY (ProcessedByUserId) REFERENCES dbo.UserAccount(UserId),
+    CONSTRAINT CK_Res_Status CHECK (Status IN ('Blocked','Confirmed','Cancelled','Expired')),
     CONSTRAINT CK_Res_Trip   CHECK (TripType IN ('OneWay','RoundTrip')),
     CONSTRAINT CK_Res_Block  CHECK (Status <> 'Blocked'   OR BlockingNumber     IS NOT NULL),
     CONSTRAINT CK_Res_Conf   CHECK (Status <> 'Confirmed' OR ConfirmationNumber IS NOT NULL),
@@ -247,6 +252,7 @@ GO
 CREATE UNIQUE INDEX UQ_Res_Blocking     ON dbo.Reservation (BlockingNumber)     WHERE BlockingNumber     IS NOT NULL;
 CREATE UNIQUE INDEX UQ_Res_Confirmation ON dbo.Reservation (ConfirmationNumber) WHERE ConfirmationNumber IS NOT NULL;
 CREATE UNIQUE INDEX UQ_Res_Cancellation ON dbo.Reservation (CancellationNumber) WHERE CancellationNumber IS NOT NULL;
+CREATE UNIQUE INDEX UQ_Res_Ticket       ON dbo.Reservation (TicketNumber)       WHERE TicketNumber       IS NOT NULL;
 CREATE INDEX IX_Res_User ON dbo.Reservation (UserId);
 GO
 
@@ -281,17 +287,29 @@ CREATE INDEX IX_Leg_Inventory ON dbo.ReservationLeg (InventoryId);
 GO
 
 CREATE TABLE dbo.Payment (
-    PaymentId     INT IDENTITY(1,1) NOT NULL,
-    ReservationId INT           NOT NULL,
-    PaymentType   VARCHAR(10)   NOT NULL,
-    Amount        DECIMAL(12,2) NOT NULL,
-    CardLast4     CHAR(4)       NOT NULL,
-    PaymentDate   DATETIME2(0)  NOT NULL CONSTRAINT DF_Pay_Date DEFAULT (SYSUTCDATETIME()),
+    PaymentId            INT IDENTITY(1,1) NOT NULL,
+    ReservationId        INT           NOT NULL,
+    PaymentType          VARCHAR(10)   NOT NULL,
+    Status               VARCHAR(20)   NOT NULL CONSTRAINT DF_Pay_Status DEFAULT ('Succeeded'),
+    Amount               DECIMAL(12,2) NOT NULL,
+    CardLast4            CHAR(4)       NOT NULL,
+    CardBrand            VARCHAR(20)   NULL,
+    CardExpiry           VARCHAR(7)    NULL,
+    IdempotencyKey       VARCHAR(64)   NULL,
+    GatewayTransactionId VARCHAR(64)   NULL,
+    FailureReason        NVARCHAR(255) NULL,
+    ParentPaymentId      INT           NULL,
+    ProcessedByUserId    VARCHAR(30)   NULL,
+    PaymentDate          DATETIME2(0)  NOT NULL CONSTRAINT DF_Pay_Date DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT PK_Payment PRIMARY KEY (PaymentId),
-    CONSTRAINT FK_Pay_Reservation FOREIGN KEY (ReservationId) REFERENCES dbo.Reservation(ReservationId),
+    CONSTRAINT FK_Pay_Reservation FOREIGN KEY (ReservationId)     REFERENCES dbo.Reservation(ReservationId),
+    CONSTRAINT FK_Pay_Parent      FOREIGN KEY (ParentPaymentId)   REFERENCES dbo.Payment(PaymentId),
+    CONSTRAINT FK_Pay_ProcessedBy FOREIGN KEY (ProcessedByUserId) REFERENCES dbo.UserAccount(UserId),
     CONSTRAINT CK_Pay_Type   CHECK (PaymentType IN ('Charge','Refund')),
+    CONSTRAINT CK_Pay_Status CHECK (Status IN ('Pending','Succeeded','Failed','Refunded','PartiallyRefunded')),
     CONSTRAINT CK_Pay_Amount CHECK (Amount > 0)
 );
 GO
 CREATE INDEX IX_Pay_Reservation ON dbo.Payment (ReservationId);
+CREATE UNIQUE INDEX UQ_Pay_Idempotency ON dbo.Payment (IdempotencyKey) WHERE IdempotencyKey IS NOT NULL;
 GO

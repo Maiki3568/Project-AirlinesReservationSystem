@@ -3,54 +3,59 @@ import React from 'react';
 export const GlobalAirplaneBackground: React.FC = () => {
   return (
     <div
+      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none"
       aria-hidden="true"
-      className="fixed inset-0 -z-10 pointer-events-none overflow-hidden select-none"
-      style={{
-        background:
-          'radial-gradient(circle at 18% 18%, rgba(255,255,255,0.95) 0%, transparent 48%), radial-gradient(circle at 82% 14%, rgba(246,238,217,0.9) 0%, transparent 45%), linear-gradient(180deg, #f0eadc 0%, #faf8f3 52%, #f4efe3 100%)',
-      }}
     >
-      <div className="absolute -top-12 left-[6%] w-[44vw] max-w-[620px] h-56 rounded-full bg-white/70 blur-3xl animate-jetly-cloud" />
-      <div
-        className="absolute top-[28%] right-[4%] w-[40vw] max-w-[560px] h-64 rounded-full bg-[#efe6cf]/65 blur-3xl animate-jetly-cloud"
-        style={{ animationDelay: '-9s' }}
-      />
-      <div
-        className="absolute bottom-[8%] left-[22%] w-[48vw] max-w-[680px] h-56 rounded-full bg-white/65 blur-3xl animate-jetly-cloud"
-        style={{ animationDelay: '-15s' }}
-      />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#EDE4CE] via-[#F4EFE3] to-[#F7F4EC]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(116,88,21,0.07),transparent_58%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,rgba(14,45,31,0.05),transparent_55%)]" />
 
-      <div className="absolute top-[16%] left-0 animate-jetly-plane opacity-20">
+      <div className="absolute top-[8%] left-[-12%] w-[420px] h-[140px] rounded-full bg-white/55 blur-2xl animate-jetly-cloud" />
+      <div className="absolute top-[25%] right-[-10%] w-[520px] h-[155px] rounded-full bg-white/45 blur-3xl animate-jetly-cloud" />
+      <div className="absolute bottom-[14%] left-[18%] w-[460px] h-[140px] rounded-full bg-white/40 blur-2xl animate-jetly-cloud" />
+
+      <div className="hidden lg:block absolute top-[22%] right-[5%] w-[360px] h-[360px] rounded-full border border-[#745815]/10" />
+      <div className="hidden lg:block absolute top-[20%] right-[3.5%] w-[410px] h-[410px] rounded-full border border-dashed border-[#0E2D1F]/8" />
+
+      <div className="hidden sm:block absolute top-[34%] left-0 opacity-[0.07] border-t border-dashed border-[#0E2D1F]/30 w-full" />
+
+      <div className="absolute top-[26%] sm:top-[16%] left-0 animate-jetly-plane opacity-[0.075] sm:opacity-[0.095]">
         <div className="animate-jetly-jelly">
-          <svg width="260" height="96" viewBox="0 0 260 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 62 C55 60, 120 56, 178 48" stroke="#c7aa57" strokeWidth="2" strokeDasharray="6 6" opacity="0.7" />
+          <svg
+            viewBox="0 0 640 220"
+            className="w-[440px] sm:w-[660px] md:w-[820px] h-auto"
+            fill="none"
+          >
             <path
-              d="M68 48 L195 36 C214 34, 232 39, 240 46 C230 53, 212 56, 194 56 L72 56 L50 74 L38 74 L52 54 L36 52 L24 62 L15 62 L24 46 L16 32 L25 32 L38 42 L68 48 Z"
-              fill="#123524"
+              d="M40 128 C110 112, 230 98, 410 92 C495 89, 575 96, 616 112 C578 126, 495 135, 390 138 C240 142, 115 140, 40 128 Z"
+              fill="#0E2D1F"
             />
-            <path d="M108 44 L146 14 L162 14 L138 44 Z" fill="#a98b39" />
-            <path d="M114 55 L152 84 L166 84 L142 54 Z" fill="#194731" />
-            <circle cx="196" cy="45" r="2.2" fill="#faf8f3" />
-            <circle cx="185" cy="46" r="2.2" fill="#faf8f3" />
-            <circle cx="174" cy="47" r="2.2" fill="#faf8f3" />
-            <circle cx="163" cy="48" r="2.2" fill="#faf8f3" />
+            <path d="M180 105 L95 28 L145 28 L255 100 Z" fill="#16422E" />
+            <path d="M235 134 L155 198 L205 198 L315 136 Z" fill="#745815" />
+            <path d="M72 120 L25 78 L58 78 L112 118 Z" fill="#745815" />
+            <rect x="330" y="106" width="16" height="8" rx="4" fill="#F7F4EC" />
+            <rect x="358" y="105" width="16" height="8" rx="4" fill="#F7F4EC" />
+            <rect x="386" y="104" width="16" height="8" rx="4" fill="#F7F4EC" />
+            <rect x="414" y="104" width="16" height="8" rx="4" fill="#F7F4EC" />
+            <rect x="442" y="104" width="16" height="8" rx="4" fill="#F7F4EC" />
+            <path d="M542 103 L580 107 L572 117 L540 115 Z" fill="#D9BA63" />
           </svg>
         </div>
       </div>
 
-      <div className="absolute top-[60%] left-0 animate-jetly-plane-secondary opacity-15">
+      <div className="absolute top-[78%] left-0 animate-jetly-plane-secondary opacity-[0.06] sm:opacity-[0.08]">
         <div className="animate-jetly-jelly">
-          <svg width="180" height="72" viewBox="0 0 260 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 640 220" className="w-[300px] sm:w-[460px] h-auto" fill="none">
             <path
-              d="M68 48 L195 36 C214 34, 232 39, 240 46 C230 53, 212 56, 194 56 L72 56 L50 74 L38 74 L52 54 L36 52 L24 62 L15 62 L24 46 L16 32 L25 32 L38 42 L68 48 Z"
-              fill="#9c7e32"
+              d="M40 128 C110 112, 230 98, 410 92 C495 89, 575 96, 616 112 C578 126, 495 135, 390 138 C240 142, 115 140, 40 128 Z"
+              fill="#745815"
             />
-            <path d="M108 44 L146 14 L162 14 L138 44 Z" fill="#123524" />
+            <path d="M180 105 L95 28 L145 28 L255 100 Z" fill="#0E2D1F" />
           </svg>
         </div>
       </div>
 
-      <div className="absolute inset-0 bg-[#faf8f3]/45" />
+      <div className="absolute inset-0 bg-[#F7F4EC]/55" />
     </div>
   );
 };

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Middleware;
 
@@ -22,11 +23,27 @@ public class ExceptionHandlingMiddleware
         }
         catch (Exception ex)
         {
+            if (ex is PaymentFailedException pfe)
+            {
+                context.Response.StatusCode = (int)HttpStatusCode.PaymentRequired;
+                context.Response.ContentType = "application/json";
+                var payPayload = JsonSerializer.Serialize(new
+                {
+                    message = pfe.FailureReason,
+                    failureReason = pfe.FailureReason,
+                    reservationCode = pfe.ReservationCode,
+                    status = pfe.ReservationStatus
+                });
+                await context.Response.WriteAsync(payPayload);
+                return;
+            }
+
             var statusCode = ex switch
             {
                 ArgumentException or InvalidOperationException => (int)HttpStatusCode.BadRequest,
                 KeyNotFoundException => (int)HttpStatusCode.NotFound,
                 UnauthorizedAccessException => (int)HttpStatusCode.Forbidden,
+                ConcurrencyConflictException or DbUpdateConcurrencyException => (int)HttpStatusCode.Conflict,
                 _ => (int)HttpStatusCode.InternalServerError
             };
 
@@ -38,9 +55,15 @@ public class ExceptionHandlingMiddleware
             context.Response.StatusCode = statusCode;
             context.Response.ContentType = "application/json";
 
+            var message = statusCode == 500
+                ? "An unexpected server error occurred."
+                : ex is DbUpdateConcurrencyException
+                    ? "Seats were booked by another passenger just now. Please re-select seats and try again."
+                    : ex.Message;
+
             var payload = JsonSerializer.Serialize(new
             {
-                message = statusCode == 500 ? "An unexpected server error occurred." : ex.Message,
+                message,
                 detail = statusCode == 500 ? ex.Message : null
             });
 

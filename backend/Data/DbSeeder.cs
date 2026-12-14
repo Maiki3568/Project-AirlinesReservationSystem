@@ -61,30 +61,51 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
-        if (!await db.AirlinePolicies.AnyAsync())
+        var requiredPolicies = new[]
         {
-            db.AirlinePolicies.AddRange(
-                new AirlinePolicy { PolicyKey = "BlockCutoffDays", PolicyValue = "14", Description = "Blocking not allowed within 2 weeks of departure; final decision due 2 weeks before" },
-                new AirlinePolicy { PolicyKey = "ReminderDaysBefore", PolicyValue = "21", Description = "Reminder email 3 weeks before departure" },
-                new AirlinePolicy { PolicyKey = "MaxAdvanceBookingDays", PolicyValue = "365", Description = "Calendar hides dates further ahead than this" }
-            );
+            new AirlinePolicy { PolicyKey = "BlockCutoffDays", PolicyValue = "14", Description = "Blocking not allowed within 2 weeks of departure; final decision due 2 weeks before" },
+            new AirlinePolicy { PolicyKey = "ReminderDaysBefore", PolicyValue = "21", Description = "Reminder email 3 weeks before departure" },
+            new AirlinePolicy { PolicyKey = "MaxAdvanceBookingDays", PolicyValue = "365", Description = "Calendar hides dates further ahead than this" },
+            new AirlinePolicy { PolicyKey = "TaxRatePercent", PolicyValue = "10", Description = "Government taxes and airport fees percentage applied at checkout" },
+            new AirlinePolicy { PolicyKey = "HoldDurationMinutes", PolicyValue = "30", Description = "Checkout hold duration in minutes before automatic release" },
+            new AirlinePolicy { PolicyKey = "RescheduleFee", PolicyValue = "25", Description = "Standard change fee applied when rescheduling confirmed tickets" }
+        };
+        var existingPolicyKeys = await db.AirlinePolicies.Select(p => p.PolicyKey).ToListAsync();
+        var missingPolicies = requiredPolicies.Where(p => !existingPolicyKeys.Contains(p.PolicyKey)).ToList();
+        if (missingPolicies.Count > 0)
+        {
+            db.AirlinePolicies.AddRange(missingPolicies);
             await db.SaveChangesAsync();
         }
 
-        if (!await db.Cities.AnyAsync())
+        var seedCities = new[]
         {
-            db.Cities.AddRange(
-                new City { CityName = "New York", Region = "New York", Country = "United States", TimeZone = "Eastern Standard Time", Latitude = 40.712776m, Longitude = -74.005974m },
-                new City { CityName = "London", Region = "Greater London", Country = "United Kingdom", TimeZone = "GMT Standard Time", Latitude = 51.507351m, Longitude = -0.127758m },
-                new City { CityName = "Sydney", Region = "New South Wales", Country = "Australia", TimeZone = "AUS Eastern Standard Time", Latitude = -33.868820m, Longitude = 151.209290m },
-                new City { CityName = "Dubai", Region = "Dubai", Country = "United Arab Emirates", TimeZone = "Arabian Standard Time", Latitude = 25.204849m, Longitude = 55.270782m },
-                new City { CityName = "Tokyo", Region = "Kanto", Country = "Japan", TimeZone = "Tokyo Standard Time", Latitude = 35.676192m, Longitude = 139.650311m },
-                new City { CityName = "Paris", Region = "Ile-de-France", Country = "France", TimeZone = "Romance Standard Time", Latitude = 48.856613m, Longitude = 2.352222m },
-                new City { CityName = "Los Angeles", Region = "California", Country = "United States", TimeZone = "Pacific Standard Time", Latitude = 34.052235m, Longitude = -118.243683m },
-                new City { CityName = "Singapore", Region = "Central Singapore", Country = "Singapore", TimeZone = "Singapore Standard Time", Latitude = 1.352083m, Longitude = 103.819839m },
-                new City { CityName = "Springfield", Region = "Illinois", Country = "United States", TimeZone = "Central Standard Time", Latitude = 39.781721m, Longitude = -89.650148m },
-                new City { CityName = "Springfield", Region = "Missouri", Country = "United States", TimeZone = "Central Standard Time", Latitude = 37.208957m, Longitude = -93.292299m }
-            );
+            new City { CityName = "New York", Region = "New York", Country = "United States", TimeZone = "Eastern Standard Time", Latitude = 40.712776m, Longitude = -74.005974m },
+            new City { CityName = "London", Region = "Greater London", Country = "United Kingdom", TimeZone = "GMT Standard Time", Latitude = 51.507351m, Longitude = -0.127758m },
+            new City { CityName = "Sydney", Region = "New South Wales", Country = "Australia", TimeZone = "AUS Eastern Standard Time", Latitude = -33.868820m, Longitude = 151.209290m },
+            new City { CityName = "Dubai", Region = "Dubai", Country = "United Arab Emirates", TimeZone = "Arabian Standard Time", Latitude = 25.204849m, Longitude = 55.270782m },
+            new City { CityName = "Tokyo", Region = "Kanto", Country = "Japan", TimeZone = "Tokyo Standard Time", Latitude = 35.676192m, Longitude = 139.650311m },
+            new City { CityName = "Paris", Region = "Ile-de-France", Country = "France", TimeZone = "Romance Standard Time", Latitude = 48.856613m, Longitude = 2.352222m },
+            new City { CityName = "Los Angeles", Region = "California", Country = "United States", TimeZone = "Pacific Standard Time", Latitude = 34.052235m, Longitude = -118.243683m },
+            new City { CityName = "Singapore", Region = "Central Singapore", Country = "Singapore", TimeZone = "Singapore Standard Time", Latitude = 1.352083m, Longitude = 103.819839m },
+            new City { CityName = "Springfield", Region = "Illinois", Country = "United States", TimeZone = "Central Standard Time", Latitude = 39.781721m, Longitude = -89.650148m },
+            new City { CityName = "Springfield", Region = "Missouri", Country = "United States", TimeZone = "Central Standard Time", Latitude = 37.208957m, Longitude = -93.292299m },
+            new City { CityName = "Hanoi", Region = "Red River Delta", Country = "Vietnam", TimeZone = "SE Asia Standard Time", Latitude = 21.028511m, Longitude = 105.804817m },
+            new City { CityName = "Da Nang", Region = "South Central Coast", Country = "Vietnam", TimeZone = "SE Asia Standard Time", Latitude = 16.054407m, Longitude = 108.202164m },
+            new City { CityName = "Ho Chi Minh City", Region = "Southeast", Country = "Vietnam", TimeZone = "SE Asia Standard Time", Latitude = 10.823099m, Longitude = 106.629662m }
+        };
+        var existingCityKeys = await db.Cities
+            .Select(c => new { c.CityName, c.Region, c.Country })
+            .ToListAsync();
+        var existingCitySet = existingCityKeys
+            .Select(c => $"{c.CityName}|{c.Region}|{c.Country}")
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missingCities = seedCities
+            .Where(c => !existingCitySet.Contains($"{c.CityName}|{c.Region}|{c.Country}"))
+            .ToList();
+        if (missingCities.Count > 0)
+        {
+            db.Cities.AddRange(missingCities);
             await db.SaveChangesAsync();
         }
 
@@ -92,38 +113,58 @@ public static class DbSeeder
         int CityId(string name, string? region = null) =>
             cities.First(c => c.CityName == name && (region == null || c.Region == region)).CityId;
 
-        if (!await db.Routes.AnyAsync())
-        {
-            var nyc = CityId("New York");
-            var lhr = CityId("London");
-            var syd = CityId("Sydney");
-            var dxb = CityId("Dubai");
-            var tyo = CityId("Tokyo");
-            var par = CityId("Paris");
-            var lax = CityId("Los Angeles");
-            var sin = CityId("Singapore");
-            var spi = CityId("Springfield", "Illinois");
+        var nyc = CityId("New York");
+        var lhr = CityId("London");
+        var syd = CityId("Sydney");
+        var dxb = CityId("Dubai");
+        var tyo = CityId("Tokyo");
+        var par = CityId("Paris");
+        var lax = CityId("Los Angeles");
+        var sin = CityId("Singapore");
+        var spi = CityId("Springfield", "Illinois");
+        var han = CityId("Hanoi");
+        var dad = CityId("Da Nang");
+        var sgn = CityId("Ho Chi Minh City");
 
-            db.Routes.AddRange(
-                new Models.Route { OriginCityId = nyc, DestinationCityId = lhr, DistanceMiles = 3459.00m },
-                new Models.Route { OriginCityId = lhr, DestinationCityId = nyc, DistanceMiles = 3459.00m },
-                new Models.Route { OriginCityId = syd, DestinationCityId = dxb, DistanceMiles = 7481.00m },
-                new Models.Route { OriginCityId = dxb, DestinationCityId = syd, DistanceMiles = 7481.00m },
-                new Models.Route { OriginCityId = dxb, DestinationCityId = lhr, DistanceMiles = 3414.00m },
-                new Models.Route { OriginCityId = lhr, DestinationCityId = dxb, DistanceMiles = 3414.00m },
-                new Models.Route { OriginCityId = nyc, DestinationCityId = tyo, DistanceMiles = 6740.00m },
-                new Models.Route { OriginCityId = tyo, DestinationCityId = nyc, DistanceMiles = 6740.00m },
-                new Models.Route { OriginCityId = dxb, DestinationCityId = par, DistanceMiles = 3260.00m },
-                new Models.Route { OriginCityId = par, DestinationCityId = dxb, DistanceMiles = 3260.00m },
-                new Models.Route { OriginCityId = lax, DestinationCityId = syd, DistanceMiles = 7488.00m },
-                new Models.Route { OriginCityId = syd, DestinationCityId = lax, DistanceMiles = 7488.00m },
-                new Models.Route { OriginCityId = nyc, DestinationCityId = lax, DistanceMiles = 2451.00m },
-                new Models.Route { OriginCityId = lax, DestinationCityId = nyc, DistanceMiles = 2451.00m },
-                new Models.Route { OriginCityId = sin, DestinationCityId = tyo, DistanceMiles = 3304.00m },
-                new Models.Route { OriginCityId = tyo, DestinationCityId = sin, DistanceMiles = 3304.00m },
-                new Models.Route { OriginCityId = spi, DestinationCityId = nyc, DistanceMiles = 770.00m },
-                new Models.Route { OriginCityId = nyc, DestinationCityId = spi, DistanceMiles = 770.00m }
-            );
+        var seedRoutes = new[]
+        {
+            new Models.Route { OriginCityId = nyc, DestinationCityId = lhr, DistanceMiles = 3459.00m },
+            new Models.Route { OriginCityId = lhr, DestinationCityId = nyc, DistanceMiles = 3459.00m },
+            new Models.Route { OriginCityId = syd, DestinationCityId = dxb, DistanceMiles = 7481.00m },
+            new Models.Route { OriginCityId = dxb, DestinationCityId = syd, DistanceMiles = 7481.00m },
+            new Models.Route { OriginCityId = dxb, DestinationCityId = lhr, DistanceMiles = 3414.00m },
+            new Models.Route { OriginCityId = lhr, DestinationCityId = dxb, DistanceMiles = 3414.00m },
+            new Models.Route { OriginCityId = nyc, DestinationCityId = tyo, DistanceMiles = 6740.00m },
+            new Models.Route { OriginCityId = tyo, DestinationCityId = nyc, DistanceMiles = 6740.00m },
+            new Models.Route { OriginCityId = dxb, DestinationCityId = par, DistanceMiles = 3260.00m },
+            new Models.Route { OriginCityId = par, DestinationCityId = dxb, DistanceMiles = 3260.00m },
+            new Models.Route { OriginCityId = lax, DestinationCityId = syd, DistanceMiles = 7488.00m },
+            new Models.Route { OriginCityId = syd, DestinationCityId = lax, DistanceMiles = 7488.00m },
+            new Models.Route { OriginCityId = nyc, DestinationCityId = lax, DistanceMiles = 2451.00m },
+            new Models.Route { OriginCityId = lax, DestinationCityId = nyc, DistanceMiles = 2451.00m },
+            new Models.Route { OriginCityId = sin, DestinationCityId = tyo, DistanceMiles = 3304.00m },
+            new Models.Route { OriginCityId = tyo, DestinationCityId = sin, DistanceMiles = 3304.00m },
+            new Models.Route { OriginCityId = spi, DestinationCityId = nyc, DistanceMiles = 770.00m },
+            new Models.Route { OriginCityId = nyc, DestinationCityId = spi, DistanceMiles = 770.00m },
+            new Models.Route { OriginCityId = han, DestinationCityId = dad, DistanceMiles = 380.00m },
+            new Models.Route { OriginCityId = dad, DestinationCityId = han, DistanceMiles = 380.00m },
+            new Models.Route { OriginCityId = dad, DestinationCityId = sgn, DistanceMiles = 375.00m },
+            new Models.Route { OriginCityId = sgn, DestinationCityId = dad, DistanceMiles = 375.00m },
+            new Models.Route { OriginCityId = sgn, DestinationCityId = sin, DistanceMiles = 680.00m },
+            new Models.Route { OriginCityId = sin, DestinationCityId = sgn, DistanceMiles = 680.00m }
+        };
+        var existingRoutePairs = await db.Routes
+            .Select(r => new { r.OriginCityId, r.DestinationCityId })
+            .ToListAsync();
+        var existingRouteSet = existingRoutePairs
+            .Select(r => (r.OriginCityId, r.DestinationCityId))
+            .ToHashSet();
+        var missingRoutes = seedRoutes
+            .Where(r => !existingRouteSet.Contains((r.OriginCityId, r.DestinationCityId)))
+            .ToList();
+        if (missingRoutes.Count > 0)
+        {
+            db.Routes.AddRange(missingRoutes);
             await db.SaveChangesAsync();
         }
 
@@ -131,29 +172,42 @@ public static class DbSeeder
         int RouteId(string from, string to) =>
             routes.First(r => r.OriginCity.CityName == from && r.DestinationCity.CityName == to).RouteId;
 
-        if (!await db.Flights.AnyAsync())
+        var seedFlights = new[]
         {
-            db.Flights.AddRange(
-                new Flight { RouteId = RouteId("New York", "London"), FlightNumber = "JT-101", IsOperational = true },
-                new Flight { RouteId = RouteId("New York", "London"), FlightNumber = "JT-102", IsOperational = true },
-                new Flight { RouteId = RouteId("London", "New York"), FlightNumber = "JT-103", IsOperational = true },
-                new Flight { RouteId = RouteId("Sydney", "Dubai"), FlightNumber = "JT-201", IsOperational = true },
-                new Flight { RouteId = RouteId("Dubai", "Sydney"), FlightNumber = "JT-202", IsOperational = true },
-                new Flight { RouteId = RouteId("Dubai", "London"), FlightNumber = "JT-203", IsOperational = true },
-                new Flight { RouteId = RouteId("London", "Dubai"), FlightNumber = "JT-204", IsOperational = true },
-                new Flight { RouteId = RouteId("New York", "Tokyo"), FlightNumber = "JT-301", IsOperational = true },
-                new Flight { RouteId = RouteId("Tokyo", "New York"), FlightNumber = "JT-302", IsOperational = true },
-                new Flight { RouteId = RouteId("Dubai", "Paris"), FlightNumber = "JT-315", IsOperational = true },
-                new Flight { RouteId = RouteId("Paris", "Dubai"), FlightNumber = "JT-316", IsOperational = true },
-                new Flight { RouteId = RouteId("Los Angeles", "Sydney"), FlightNumber = "JT-401", IsOperational = true },
-                new Flight { RouteId = RouteId("Sydney", "Los Angeles"), FlightNumber = "JT-402", IsOperational = true },
-                new Flight { RouteId = RouteId("New York", "Los Angeles"), FlightNumber = "JT-501", IsOperational = true },
-                new Flight { RouteId = RouteId("Los Angeles", "New York"), FlightNumber = "JT-502", IsOperational = true },
-                new Flight { RouteId = RouteId("Singapore", "Tokyo"), FlightNumber = "JT-601", IsOperational = true },
-                new Flight { RouteId = RouteId("Tokyo", "Singapore"), FlightNumber = "JT-602", IsOperational = true },
-                new Flight { RouteId = RouteId("Springfield", "New York"), FlightNumber = "JT-701", IsOperational = true },
-                new Flight { RouteId = RouteId("New York", "Springfield"), FlightNumber = "JT-702", IsOperational = true }
-            );
+            new Flight { RouteId = RouteId("New York", "London"), FlightNumber = "JT-101", IsOperational = true },
+            new Flight { RouteId = RouteId("New York", "London"), FlightNumber = "JT-102", IsOperational = true },
+            new Flight { RouteId = RouteId("London", "New York"), FlightNumber = "JT-103", IsOperational = true },
+            new Flight { RouteId = RouteId("Sydney", "Dubai"), FlightNumber = "JT-201", IsOperational = true },
+            new Flight { RouteId = RouteId("Dubai", "Sydney"), FlightNumber = "JT-202", IsOperational = true },
+            new Flight { RouteId = RouteId("Dubai", "London"), FlightNumber = "JT-203", IsOperational = true },
+            new Flight { RouteId = RouteId("London", "Dubai"), FlightNumber = "JT-204", IsOperational = true },
+            new Flight { RouteId = RouteId("New York", "Tokyo"), FlightNumber = "JT-301", IsOperational = true },
+            new Flight { RouteId = RouteId("Tokyo", "New York"), FlightNumber = "JT-302", IsOperational = true },
+            new Flight { RouteId = RouteId("Dubai", "Paris"), FlightNumber = "JT-315", IsOperational = true },
+            new Flight { RouteId = RouteId("Paris", "Dubai"), FlightNumber = "JT-316", IsOperational = true },
+            new Flight { RouteId = RouteId("Los Angeles", "Sydney"), FlightNumber = "JT-401", IsOperational = true },
+            new Flight { RouteId = RouteId("Sydney", "Los Angeles"), FlightNumber = "JT-402", IsOperational = true },
+            new Flight { RouteId = RouteId("New York", "Los Angeles"), FlightNumber = "JT-501", IsOperational = true },
+            new Flight { RouteId = RouteId("Los Angeles", "New York"), FlightNumber = "JT-502", IsOperational = true },
+            new Flight { RouteId = RouteId("Singapore", "Tokyo"), FlightNumber = "JT-601", IsOperational = true },
+            new Flight { RouteId = RouteId("Tokyo", "Singapore"), FlightNumber = "JT-602", IsOperational = true },
+            new Flight { RouteId = RouteId("Springfield", "New York"), FlightNumber = "JT-701", IsOperational = true },
+            new Flight { RouteId = RouteId("New York", "Springfield"), FlightNumber = "JT-702", IsOperational = true },
+            new Flight { RouteId = RouteId("Hanoi", "Da Nang"), FlightNumber = "JT-801", IsOperational = true },
+            new Flight { RouteId = RouteId("Da Nang", "Hanoi"), FlightNumber = "JT-802", IsOperational = true },
+            new Flight { RouteId = RouteId("Da Nang", "Ho Chi Minh City"), FlightNumber = "JT-803", IsOperational = true },
+            new Flight { RouteId = RouteId("Ho Chi Minh City", "Da Nang"), FlightNumber = "JT-804", IsOperational = true },
+            new Flight { RouteId = RouteId("Ho Chi Minh City", "Singapore"), FlightNumber = "JT-805", IsOperational = true },
+            new Flight { RouteId = RouteId("Singapore", "Ho Chi Minh City"), FlightNumber = "JT-806", IsOperational = true }
+        };
+        var existingFlightNumbers = await db.Flights.Select(f => f.FlightNumber).ToListAsync();
+        var existingFlightSet = existingFlightNumbers.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missingFlights = seedFlights
+            .Where(f => !existingFlightSet.Contains(f.FlightNumber))
+            .ToList();
+        if (missingFlights.Count > 0)
+        {
+            db.Flights.AddRange(missingFlights);
             await db.SaveChangesAsync();
         }
 
@@ -169,7 +223,7 @@ public static class DbSeeder
         var newSchedules = new List<FlightSchedule>();
         foreach (var f in flights)
         {
-            var durationHours = Math.Max(2.5, Math.Round((double)f.Route.DistanceMiles / 520.0, 1));
+            var durationMinutes = GetRealisticDurationMinutes(f.FlightNumber, f.Route.DistanceMiles);
             for (var i = 0; i < offsets.Length; i++)
             {
                 var d = todayUtc.AddDays(offsets[i]);
@@ -178,18 +232,9 @@ public static class DbSeeder
                     continue;
                 }
 
-                var baseHour = f.FlightNumber switch
-                {
-                    "JT-201" => 1,
-                    "JT-203" => 17,
-                    "JT-204" => 2,
-                    "JT-202" => 12,
-                    "JT-102" => 14,
-                    "JT-103" => 16,
-                    _ => 8 + (i % 4) * 3
-                };
-                var dep = d.ToDateTime(new TimeOnly(baseHour, 0), DateTimeKind.Utc);
-                var arr = dep.AddMinutes((int)(durationHours * 60));
+                var (depHour, depMinute) = GetDepartureTimeForFlight(f.FlightNumber, i);
+                var dep = d.ToDateTime(new TimeOnly(depHour, depMinute), DateTimeKind.Utc);
+                var arr = dep.AddMinutes(durationMinutes);
                 var isDelayedSample = f.FlightNumber == "JT-101" && offsets[i] == 10;
                 newSchedules.Add(new FlightSchedule
                 {
@@ -208,45 +253,10 @@ public static class DbSeeder
         {
             db.FlightSchedules.AddRange(newSchedules);
             await db.SaveChangesAsync();
-
-            var cabins = await db.CabinClasses.ToListAsync();
-            var smokings = await db.SmokingOptions.ToListAsync();
-            var inventories = new List<SeatInventory>();
-
-            foreach (var s in newSchedules)
-            {
-                var flight = flights.First(fl => fl.FlightId == s.FlightId);
-                var baseUnit = Math.Max(280m, Math.Round(flight.Route.DistanceMiles * 0.14m, 0));
-
-                foreach (var c in cabins)
-                {
-                    foreach (var sm in smokings)
-                    {
-                        var mult = c.Code switch
-                        {
-                            "FIRST" => 2.4m,
-                            "BUSINESS" => 1.5m,
-                            _ => 1.0m
-                        };
-                        var seats = sm.Code == "NONSMOKING"
-                            ? (c.Code == "CLUB" ? 24 : c.Code == "BUSINESS" ? 16 : 8)
-                            : (c.Code == "CLUB" ? 6 : 4);
-                        inventories.Add(new SeatInventory
-                        {
-                            ScheduleId = s.ScheduleId,
-                            CabinClassId = c.CabinClassId,
-                            SmokingOptionId = sm.SmokingOptionId,
-                            TotalSeats = seats,
-                            AvailableSeats = seats,
-                            BaseFare = Math.Round(baseUnit * mult, 2)
-                        });
-                    }
-                }
-            }
-
-            db.SeatInventories.AddRange(inventories);
-            await db.SaveChangesAsync();
+            await CreateInventoriesForSchedulesAsync(db, newSchedules, flights);
         }
+
+        await SeedFlightRangeAsync(db, new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 31), logger);
 
         if (!await db.Promotions.AnyAsync())
         {
@@ -326,7 +336,7 @@ public static class DbSeeder
                     Address = "350 Fifth Avenue, Suite 4200, New York, NY",
                     Sex = "Male",
                     Age = 34,
-                    PreferredCardNumber = "4532881099214821",
+                    PreferredCardNumber = "**** **** **** 4821",
                     SkyMiles = 12450
                 },
                 new Customer
@@ -335,7 +345,7 @@ public static class DbSeeder
                     Address = "22 Bishopsgate, London EC2N 4BQ, UK",
                     Sex = "Female",
                     Age = 29,
-                    PreferredCardNumber = "5412751234128890",
+                    PreferredCardNumber = "**** **** **** 8890",
                     SkyMiles = 5200
                 }
             );
@@ -389,6 +399,7 @@ public static class DbSeeder
                     UserId = "alexchen",
                     PromotionId = promo?.PromotionId,
                     ConfirmationNumber = "CNF-JT88421",
+                    TicketNumber = "176-0000088421",
                     Status = "Confirmed",
                     TripType = "OneWay",
                     BookingDate = DateTime.UtcNow.AddDays(-5),
@@ -396,7 +407,7 @@ public static class DbSeeder
                 };
                 r1.ReservationPassengerTypes.Add(new ReservationPassengerType { PassengerTypeId = adultType.PassengerTypeId, Quantity = 1 });
                 r1.ReservationLegs.Add(new ReservationLeg { InventoryId = inv1.InventoryId, LegOrder = 1, Direction = "Onward", FareAmount = Math.Round(inv1.BaseFare * 1.20m, 2) });
-                r1.Payments.Add(new Payment { PaymentType = "Charge", Amount = r1.TotalAmount, CardLast4 = "4821", PaymentDate = DateTime.UtcNow.AddDays(-5) });
+                r1.Payments.Add(new Payment { PaymentType = "Charge", Status = "Succeeded", Amount = r1.TotalAmount, CardLast4 = "4821", CardBrand = "Visa", CardExpiry = "12/29", GatewayTransactionId = "TXN-SEED-0001", PaymentDate = DateTime.UtcNow.AddDays(-5) });
 
                 var r2 = new Reservation
                 {
@@ -406,6 +417,7 @@ public static class DbSeeder
                     TripType = "OneWay",
                     BookingDate = DateTime.UtcNow.AddDays(-2),
                     ConfirmByDate = farSchedule.FlightDate.AddDays(-14),
+                    HoldExpiresAtUtc = farSchedule.FlightDate.AddDays(-14).ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc),
                     TotalAmount = Math.Round(inv2.BaseFare * 0.90m * 2m, 2)
                 };
                 r2.ReservationPassengerTypes.Add(new ReservationPassengerType { PassengerTypeId = adultType.PassengerTypeId, Quantity = 2 });
@@ -415,6 +427,7 @@ public static class DbSeeder
                 {
                     UserId = "sarahj",
                     ConfirmationNumber = "CNF-JT87903",
+                    TicketNumber = "176-0000087903",
                     Status = "Confirmed",
                     TripType = "OneWay",
                     BookingDate = DateTime.UtcNow.AddDays(-1),
@@ -422,7 +435,7 @@ public static class DbSeeder
                 };
                 r3.ReservationPassengerTypes.Add(new ReservationPassengerType { PassengerTypeId = adultType.PassengerTypeId, Quantity = 1 });
                 r3.ReservationLegs.Add(new ReservationLeg { InventoryId = inv3.InventoryId, LegOrder = 1, Direction = "Onward", FareAmount = r3.TotalAmount });
-                r3.Payments.Add(new Payment { PaymentType = "Charge", Amount = r3.TotalAmount, CardLast4 = "8890", PaymentDate = DateTime.UtcNow.AddDays(-1) });
+                r3.Payments.Add(new Payment { PaymentType = "Charge", Status = "Succeeded", Amount = r3.TotalAmount, CardLast4 = "8890", CardBrand = "Mastercard", CardExpiry = "11/28", GatewayTransactionId = "TXN-SEED-0002", PaymentDate = DateTime.UtcNow.AddDays(-1) });
 
                 db.Reservations.AddRange(r1, r2, r3);
                 await db.SaveChangesAsync();
@@ -430,7 +443,7 @@ public static class DbSeeder
         }
 
         logger?.LogInformation(
-            "Seed & Data Audit Summary -> Cities: {Cities}, Routes: {Routes}, Flights: {Flights}, UpcomingSchedules: {Schedules}, SeatInventories: {Inventories}, Users: {Users}, Reservations: {Reservations}",
+            "Seed and Data Audit Summary -> Cities: {Cities}, Routes: {Routes}, Flights: {Flights}, UpcomingSchedules: {Schedules}, SeatInventories: {Inventories}, Users: {Users}, Reservations: {Reservations}",
             await db.Cities.CountAsync(),
             await db.Routes.CountAsync(),
             await db.Flights.CountAsync(),
@@ -438,5 +451,186 @@ public static class DbSeeder
             await db.SeatInventories.CountAsync(),
             await db.UserAccounts.CountAsync(),
             await db.Reservations.CountAsync());
+    }
+
+    public static async Task SeedFlightRangeAsync(ArsDbContext db, DateOnly startDate, DateOnly endDate, ILogger? logger = null)
+    {
+        if (endDate < startDate)
+        {
+            return;
+        }
+
+        var nowUtc = DateTime.UtcNow;
+        var dailyFlightRotation = new[]
+        {
+            "JT-801",
+            "JT-803",
+            "JT-805",
+            "JT-804",
+            "JT-802",
+            "JT-806",
+            "JT-101",
+            "JT-102",
+            "JT-103",
+            "JT-203",
+            "JT-501",
+            "JT-601"
+        };
+
+        var flights = await db.Flights
+            .Include(f => f.Route)
+            .Where(f => dailyFlightRotation.Contains(f.FlightNumber))
+            .ToListAsync();
+
+        var existingKeys = await db.FlightSchedules
+            .Where(s => s.FlightDate >= startDate && s.FlightDate <= endDate)
+            .Select(s => new { s.FlightId, s.FlightDate })
+            .ToListAsync();
+        var existingSet = existingKeys.Select(x => (x.FlightId, x.FlightDate)).ToHashSet();
+
+        var addedSchedules = new List<FlightSchedule>();
+        for (var day = startDate; day <= endDate; day = day.AddDays(1))
+        {
+            foreach (var f in flights)
+            {
+                if (existingSet.Contains((f.FlightId, day)))
+                {
+                    continue;
+                }
+
+                var (depHour, depMinute) = GetDepartureTimeForFlight(f.FlightNumber, 0);
+                var dep = day.ToDateTime(new TimeOnly(depHour, depMinute), DateTimeKind.Utc);
+                var durationMinutes = GetRealisticDurationMinutes(f.FlightNumber, f.Route.DistanceMiles);
+                var arr = dep.AddMinutes(durationMinutes);
+
+                var status = arr <= nowUtc
+                    ? "Arrived"
+                    : dep <= nowUtc
+                        ? "Departed"
+                        : "Scheduled";
+
+                addedSchedules.Add(new FlightSchedule
+                {
+                    FlightId = f.FlightId,
+                    FlightDate = day,
+                    ScheduledDeparture = dep,
+                    ScheduledArrival = arr,
+                    Status = status
+                });
+            }
+        }
+
+        if (addedSchedules.Count > 0)
+        {
+            db.FlightSchedules.AddRange(addedSchedules);
+            await db.SaveChangesAsync();
+            await CreateInventoriesForSchedulesAsync(db, addedSchedules, flights);
+        }
+
+        var stalePastSchedules = await db.FlightSchedules
+            .Where(s => s.Status == "Scheduled" && (s.CurrentDeparture ?? s.ScheduledDeparture) <= nowUtc)
+            .ToListAsync();
+        if (stalePastSchedules.Count > 0)
+        {
+            foreach (var s in stalePastSchedules)
+            {
+                var effArr = s.CurrentArrival ?? s.ScheduledArrival;
+                s.Status = effArr <= nowUtc ? "Arrived" : "Departed";
+            }
+            await db.SaveChangesAsync();
+        }
+
+        logger?.LogInformation(
+            "SeedFlightRangeAsync ({Start}..{End}) added {Added} schedules, updated {Updated} past statuses.",
+            startDate,
+            endDate,
+            addedSchedules.Count,
+            stalePastSchedules.Count);
+    }
+
+    private static async Task CreateInventoriesForSchedulesAsync(
+        ArsDbContext db,
+        List<FlightSchedule> schedules,
+        List<Flight> flights)
+    {
+        var cabins = await db.CabinClasses.ToListAsync();
+        var smokings = await db.SmokingOptions.ToListAsync();
+        var inventories = new List<SeatInventory>();
+
+        foreach (var s in schedules)
+        {
+            var flight = flights.First(fl => fl.FlightId == s.FlightId);
+            var baseUnit = Math.Max(95m, Math.Round(flight.Route.DistanceMiles * 0.14m, 0));
+
+            foreach (var c in cabins)
+            {
+                foreach (var sm in smokings)
+                {
+                    var mult = c.Code switch
+                    {
+                        "FIRST" => 2.4m,
+                        "BUSINESS" => 1.5m,
+                        _ => 1.0m
+                    };
+                    var seats = sm.Code == "NONSMOKING"
+                        ? (c.Code == "CLUB" ? 24 : c.Code == "BUSINESS" ? 16 : 8)
+                        : (c.Code == "CLUB" ? 6 : 4);
+                    inventories.Add(new SeatInventory
+                    {
+                        ScheduleId = s.ScheduleId,
+                        CabinClassId = c.CabinClassId,
+                        SmokingOptionId = sm.SmokingOptionId,
+                        TotalSeats = seats,
+                        AvailableSeats = seats,
+                        BaseFare = Math.Round(baseUnit * mult, 2)
+                    });
+                }
+            }
+        }
+
+        if (inventories.Count > 0)
+        {
+            db.SeatInventories.AddRange(inventories);
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private static int GetRealisticDurationMinutes(string flightNumber, decimal distanceMiles)
+    {
+        return flightNumber switch
+        {
+            "JT-801" or "JT-802" => 80,
+            "JT-803" or "JT-804" => 80,
+            "JT-805" or "JT-806" => 125,
+            "JT-101" or "JT-102" => 400,
+            "JT-103" => 460,
+            "JT-203" or "JT-204" => 440,
+            "JT-501" or "JT-502" => 350,
+            "JT-601" or "JT-602" => 405,
+            _ => (int)(Math.Max(1.5, Math.Round((double)distanceMiles / 520.0, 1)) * 60)
+        };
+    }
+
+    private static (int Hour, int Minute) GetDepartureTimeForFlight(string flightNumber, int offsetIndex)
+    {
+        return flightNumber switch
+        {
+            "JT-801" => (1, 0),
+            "JT-601" => (1, 30),
+            "JT-204" => (2, 0),
+            "JT-803" => (3, 50),
+            "JT-805" => (6, 45),
+            "JT-804" => (7, 30),
+            "JT-203" => (10, 0),
+            "JT-802" => (11, 0),
+            "JT-202" => (12, 0),
+            "JT-806" => (12, 30),
+            "JT-101" => (13, 0),
+            "JT-103" => (18, 0),
+            "JT-102" => (18, 30),
+            "JT-201" => (21, 0),
+            "JT-501" => (23, 0),
+            _ => (8 + (offsetIndex % 4) * 3, 0)
+        };
     }
 }

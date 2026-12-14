@@ -211,6 +211,8 @@ export interface FlightQuoteResponse {
   subtotal: number;
   discountPercent: number;
   discountAmount: number;
+  taxRatePercent: number;
+  taxAmount: number;
   totalAmount: number;
   totalPassengers: number;
   estimatedSkyMiles: number;
@@ -292,11 +294,26 @@ export interface ReservationPassengerBreakdown {
   quantity: number;
 }
 
+export interface PaymentCardInput {
+  cardholderName: string;
+  cardNumber: string;
+  cardExpiry: string;
+  cvv: string;
+}
+
 export interface PaymentItem {
   paymentId: number;
   paymentType: 'Charge' | 'Refund';
+  status: 'Pending' | 'Succeeded' | 'Failed' | 'Refunded' | 'PartiallyRefunded';
   amount: number;
   cardLast4: string;
+  cardBrand?: string | null;
+  cardExpiry?: string | null;
+  idempotencyKey?: string | null;
+  gatewayTransactionId?: string | null;
+  failureReason?: string | null;
+  parentPaymentId?: number | null;
+  processedByUserId?: string | null;
   paymentDate: string;
 }
 
@@ -311,13 +328,16 @@ export interface ReservationDetail {
   blockingNumber?: string | null;
   confirmationNumber?: string | null;
   cancellationNumber?: string | null;
-  status: 'Blocked' | 'Confirmed' | 'Cancelled';
+  ticketNumber?: string | null;
+  status: 'Blocked' | 'Confirmed' | 'Cancelled' | 'Expired';
   tripType: 'OneWay' | 'RoundTrip';
   bookingDate: string;
   confirmByDate?: string | null;
+  holdExpiresAtUtc?: string | null;
   reminderSentAt?: string | null;
   totalAmount: number;
   refundAmount?: number | null;
+  processedByUserId?: string | null;
   hasAnyLastMinuteChange: boolean;
   priceDifferencePaidOrRefunded?: number | null;
   skyMilesChanged?: number | null;
@@ -417,6 +437,7 @@ export interface SchedulePassenger {
   bookingCode: string;
   blockingNumber?: string | null;
   confirmationNumber?: string | null;
+  ticketNumber?: string | null;
   reservationStatus: string;
   tripType: string;
   direction: string;

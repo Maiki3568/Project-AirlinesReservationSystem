@@ -56,13 +56,16 @@ public class AuthService : IAuthService
         };
         account.PasswordHash = _hasher.HashPassword(account, dto.Password);
 
+        var rawDigits = new string((dto.PreferredCardNumber ?? string.Empty).Where(char.IsDigit).ToArray());
+        var maskedCard = rawDigits.Length >= 4 ? $"**** **** **** {rawDigits[^4..]}" : string.Empty;
+
         var customer = new Customer
         {
             UserId = userId,
             Address = dto.Address.Trim(),
             Sex = dto.Sex,
             Age = dto.Age,
-            PreferredCardNumber = dto.PreferredCardNumber.Trim(),
+            PreferredCardNumber = maskedCard,
             SkyMiles = 0
         };
 

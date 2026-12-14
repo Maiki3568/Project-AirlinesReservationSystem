@@ -1,25 +1,53 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRightLeft, CheckCircle2, Clock, Compass, CreditCard, MapPin, Plane, Search, Sparkles, Tag } from 'lucide-react';
+import { motion } from 'motion/react';
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  CheckCircle2,
+  Clock,
+  Compass,
+  CreditCard,
+  MapPin,
+  Plane,
+  Search,
+  Sparkles,
+  Tag,
+  Ticket,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { CancellationPolicyTable } from '../components/CancellationPolicyTable';
+import { ETicketModal } from '../components/ETicketModal';
+import { HoldCountdown } from '../components/HoldCountdown';
+import { PaymentCardForm } from '../components/PaymentCardForm';
+import { StatusBadge } from '../components/StatusBadge';
+import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../context/AuthContext';
 import { flightApi } from '../services/flightApi';
 import { reservationApi } from '../services/reservationApi';
-import { CancellationPolicyTable } from '../components/CancellationPolicyTable';
-import { StatusBadge } from '../components/StatusBadge';
 import {
   City,
   CityResolutionResult,
+  FlightLegOption,
   FlightQuoteResponse,
   FlightSearchResponse,
   ItineraryOption,
   PassengerCount,
+  PaymentCardInput,
   ReferenceData,
   ReservationDetail,
 } from '../types';
 import { formatCurrency, formatDateOnly, formatDuration, formatTimeOnly } from '../utils/formatters';
 
+function getLayoverMinutes(prevLeg: FlightLegOption, nextLeg: FlightLegOption): number {
+  const arrUtc = prevLeg.currentArrivalUtc || prevLeg.scheduledArrivalUtc;
+  const depUtc = nextLeg.currentDepartureUtc || nextLeg.scheduledDepartureUtc;
+  const diff = new Date(depUtc).getTime() - new Date(arrUtc).getTime();
+  return Number.isFinite(diff) && diff > 0 ? Math.round(diff / 60000) : 0;
+}
+
 export const BookingSearchPage: React.FC = () => {
-  const { isAuthenticated, isCustomer } = useAuth();
+  const { user, isAuthenticated, isCustomer, refreshUser } = useAuth();
   const navigate = useNavigate();
 
   const [refData, setRefData] = useState<ReferenceData | null>(null);
@@ -66,12 +94,15 @@ export const BookingSearchPage: React.FC = () => {
   const [selectedReturn, setSelectedReturn] = useState<ItineraryOption | null>(null);
   const [selectedPromotionId, setSelectedPromotionId] = useState<number | null>(null);
   const [quote, setQuote] = useState<FlightQuoteResponse | null>(null);
-  const [cardNumber, setCardNumber] = useState('');
 
   const [searching, setSearching] = useState(false);
   const [bookingBusy, setBookingBusy] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutHold, setCheckoutHold] = useState<ReservationDetail | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [createdReservation, setCreatedReservation] = useState<ReservationDetail | null>(null);
+  const [eTicketTarget, setETicketTarget] = useState<ReservationDetail | null>(null);
 
   useEffect(() => {
     Promise.all([flightApi.getReferenceData(), flightApi.getCities()])
@@ -135,7 +166,7 @@ export const BookingSearchPage: React.FC = () => {
       })
       .then(setQuote)
       .catch((err) => setError((err as Error).message));
-  }, [selectedOnward, selectedReturn, selectedPromotionId, tripType]);
+  }, [selectedOnward, selectedReturn, selectedPromotionId, tripType, paxCounts]);
 
   const resolveInputCity = async (
     query: string,
@@ -162,18 +193,24 @@ export const BookingSearchPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     setCreatedReservation(null);
+    setCheckoutHold(null);
+    setCheckoutError(null);
     setSelectedOnward(null);
     setSelectedReturn(null);
     setSearchResult(null);
 
     const pax = buildPassengersPayload();
     if (pax.length === 0) {
-      setError('Please select at least 1 passenger.');
+      const msg = 'Please select at least 1 passenger.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
     if (tripType === 'RoundTrip' && returnDate < departureDate) {
-      setError('Return departure date cannot be earlier than onward departure date.');
+      const msg = 'Return departure date cannot be earlier than onward departure date.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -188,7 +225,9 @@ export const BookingSearchPage: React.FC = () => {
       }
 
       if (resolvedOrigin.cityId === resolvedDest.cityId) {
-        setError('Origin city and destination city cannot be the same.');
+        const msg = 'Origin city and destination city cannot be the same.';
+        setError(msg);
+        toast.error(msg);
         setSearching(false);
         return;
       }
@@ -207,34 +246,72 @@ export const BookingSearchPage: React.FC = () => {
       });
       setSearchResult(res);
     } catch (err) {
-      setError((err as Error).message);
+      const msg = (err as Error).message;
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSearching(false);
     }
   };
 
-  const handleReserve = async (action: 'block' | 'buy') => {
+  const handleCreateHold = async (forCheckout: boolean) => {
     if (!selectedOnward) return;
     setError(null);
+    setCheckoutError(null);
+    setCreatedReservation(null);
     setBookingBusy(true);
     try {
-      const payload = {
+      const held = await reservationApi.blockTicket({
         tripType,
         onwardInventoryIds: selectedOnward.legs.map((l) => l.inventoryId),
         returnInventoryIds: tripType === 'RoundTrip' && selectedReturn ? selectedReturn.legs.map((l) => l.inventoryId) : [],
         passengers: buildPassengersPayload(),
         promotionId: selectedPromotionId,
-        cardNumber: cardNumber.trim() || null,
-      };
-      const res =
-        action === 'block'
-          ? await reservationApi.blockTicket(payload)
-          : await reservationApi.buyTicket(payload);
-      setCreatedReservation(res);
+        forCheckout,
+      });
+      if (forCheckout) {
+        setCheckoutHold(held);
+        toast.info(`Seats reserved (${held.blockingNumber}). Complete payment before hold expires.`);
+      } else {
+        setCreatedReservation(held);
+        toast.success(`Seats held (${held.blockingNumber}). No ticket issued until paid.`);
+      }
     } catch (err) {
-      setError((err as Error).message);
+      const msg = (err as Error).message;
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBookingBusy(false);
+    }
+  };
+
+  const handlePayCheckoutHold = async (payment: PaymentCardInput, idempotencyKey: string) => {
+    if (!checkoutHold?.blockingNumber) return;
+    setCheckoutError(null);
+    setPaymentBusy(true);
+    try {
+      const paid = await reservationApi.payTicket({
+        reservationCode: checkoutHold.blockingNumber,
+        idempotencyKey,
+        payment,
+      });
+      setCheckoutHold(null);
+      setCreatedReservation(paid);
+      await refreshUser();
+      toast.success(`Payment succeeded! E-Ticket issued: ${paid.ticketNumber}`);
+    } catch (err) {
+      const msg = (err as Error).message;
+      setCheckoutError(msg);
+      toast.error(msg);
+      if (checkoutHold.blockingNumber) {
+        reservationApi
+          .getStatusByCode(checkoutHold.blockingNumber)
+          .then(setCheckoutHold)
+          .catch(() => {});
+      }
+      throw err;
+    } finally {
+      setPaymentBusy(false);
     }
   };
 
@@ -261,7 +338,7 @@ export const BookingSearchPage: React.FC = () => {
                 key={c.cityId}
                 type="button"
                 onClick={() => onPick(c)}
-                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-[#123524] hover:bg-[#faf4e4]"
+                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-[#103222] hover:bg-[#FAF4E4]"
               >
                 {c.cityName}, {c.region} ({c.country})
               </button>
@@ -272,7 +349,7 @@ export const BookingSearchPage: React.FC = () => {
                 key={n.city.cityId}
                 type="button"
                 onClick={() => onPick(n.city)}
-                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-[#123524] hover:bg-[#faf4e4]"
+                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-[#103222] hover:bg-[#FAF4E4]"
               >
                 {n.city.cityName}, {n.city.region}
                 {n.distanceMiles > 0 ? ` (${n.distanceMiles} mi / ${n.distanceKm} km away)` : ''}
@@ -283,107 +360,184 @@ export const BookingSearchPage: React.FC = () => {
     );
   };
 
-  const renderItineraryTable = (
+  const renderItineraryCards = (
     title: string,
     options: ItineraryOption[],
     hasDirect: boolean,
     selected: ItineraryOption | null,
     onSelect: (opt: ItineraryOption) => void
   ) => (
-    <div className="jetly-card rounded-2xl p-6 space-y-4">
+    <div className="jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-xl font-bold text-[#123524]">{title}</h3>
+          <h3 className="font-display text-xl font-bold text-[#103222]">{title}</h3>
           {!hasDirect && options.length > 0 && (
-            <p className="text-xs text-[#9c7e32] font-semibold mt-0.5">
-              No direct operational flights found — showing connecting transfer itineraries (SRS 3.3.3)
+            <p className="text-xs text-[#9A7B2C] font-semibold mt-0.5">
+              No direct flights on this route — showing verified connecting itineraries
             </p>
           )}
         </div>
-        <span className="text-xs text-[#646159] font-medium">{options.length} option(s) available</span>
+        <span className="font-mono-num text-xs text-[#5C5B52] font-medium">
+          {options.length} option{options.length === 1 ? '' : 's'}
+        </span>
       </div>
 
       {options.length === 0 ? (
-        <div className="rounded-xl bg-[#faf8f3] border border-[#ece5d5] p-6 text-center text-sm text-[#61645d]">
+        <div className="rounded-xl bg-[#FAF7F0] border border-[#E6DEC8] p-6 text-center text-sm text-[#5C5B52]">
           No flights with enough available seats matched your criteria. Try enabling a date range or changing cabin class.
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[#ece5d5] text-xs uppercase tracking-wider text-[#6d6a61]">
-                <th className="py-2.5 pr-3">Select</th>
-                <th className="py-2.5 pr-3">Flight(s)</th>
-                <th className="py-2.5 pr-3">Date</th>
-                <th className="py-2.5 pr-3">Departure (Local)</th>
-                <th className="py-2.5 pr-3">Arrival (Local)</th>
-                <th className="py-2.5 pr-3">Duration</th>
-                <th className="py-2.5 pr-3">Seats</th>
-                <th className="py-2.5 text-right">Total Fare</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f2ecdf]">
-              {options.map((opt) => {
-                const isSelected = selected?.itineraryKey === opt.itineraryKey;
-                const firstLeg = opt.legs[0];
-                const lastLeg = opt.legs[opt.legs.length - 1];
-                return (
-                  <tr
-                    key={opt.itineraryKey}
-                    onClick={() => onSelect(opt)}
-                    className={`cursor-pointer transition ${
-                      isSelected ? 'bg-[#f7f1e1]' : 'hover:bg-[#faf8f3]'
-                    }`}
-                  >
-                    <td className="py-3.5 pr-3">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => onSelect(opt)}
-                        className="w-4 h-4 accent-[#123524]"
-                      />
-                    </td>
-                    <td className="py-3.5 pr-3">
-                      <div className="font-bold text-[#123524]">
-                        {opt.legs.map((l) => l.flightNumber).join(' + ')}
-                      </div>
-                      <div className="text-xs text-[#6e6b62]">
-                        {firstLeg.originCityName} &rarr; {lastLeg.destinationCityName}
-                      </div>
-                      {opt.isTransfer && (
-                        <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
-                          Transfer via {opt.stopoverCities.join(', ')}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 pr-3 text-xs font-medium text-[#3b433c]">
+        <div className="space-y-3">
+          {options.map((opt) => {
+            const isSelected = selected?.itineraryKey === opt.itineraryKey;
+            const firstLeg = opt.legs[0];
+            const hasDelay = opt.legs.some((l) => l.hasLastMinuteChange || l.status === 'Delayed');
+
+            return (
+              <motion.div
+                key={opt.itineraryKey}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+                onClick={() => onSelect(opt)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelect(opt);
+                  }
+                }}
+                aria-pressed={isSelected}
+                className={`rounded-2xl border p-4 sm:p-5 cursor-pointer transition-all ${
+                  isSelected
+                    ? 'border-[#9A7B2C] bg-[#FBF6E8] ring-2 ring-[#9A7B2C]/30 shadow-md'
+                    : 'border-[#E6DEC8] bg-white hover:border-[#C7B37C] hover:bg-[#FCFBF7]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[#EFE8D8]">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => onSelect(opt)}
+                      aria-label={`Select itinerary ${opt.legs.map((l) => l.flightNumber).join(' + ')}`}
+                      className="w-5 h-5 accent-[#0E2D1F]"
+                    />
+                    <span className="font-mono-num font-bold text-base text-[#0E2D1F]">
+                      {opt.legs.map((l) => l.flightNumber).join(' + ')}
+                    </span>
+                    <span className="font-mono-num text-sm text-[#4C534B]">
                       {formatDateOnly(firstLeg.flightDate)}
-                    </td>
-                    <td className="py-3.5 pr-3">
-                      <div className="font-semibold text-[#123524]">{formatTimeOnly(firstLeg.originLocalDeparture)}</div>
-                      <div className="text-[11px] text-[#757268]">{firstLeg.originCityName}</div>
-                    </td>
-                    <td className="py-3.5 pr-3">
-                      <div className="font-semibold text-[#123524]">{formatTimeOnly(lastLeg.destinationLocalArrival)}</div>
-                      <div className="text-[11px] text-[#757268]">{lastLeg.destinationCityName}</div>
-                    </td>
-                    <td className="py-3.5 pr-3 text-xs font-medium text-[#474e48]">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#9c7e32]" />
-                        {formatDuration(opt.totalDurationMinutes)}
+                    </span>
+                    {opt.isTransfer ? (
+                      <span className="px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#E5C068] text-[#78350F] text-xs font-semibold">
+                        Transfer via {opt.stopoverCities.join(', ')}
                       </span>
-                    </td>
-                    <td className="py-3.5 pr-3 text-xs font-semibold text-[#123524]">
-                      {opt.minAvailableSeats} left
-                    </td>
-                    <td className="py-3.5 text-right font-bold text-[#9c7e32]">
-                      {formatCurrency(opt.totalFare)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    ) : (
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-semibold">
+                        Non-stop
+                      </span>
+                    )}
+                    {hasDelay && <StatusBadge status="Delayed" />}
+                  </div>
+
+                  <div className="flex items-center gap-4 ml-auto">
+                    <div className="text-right">
+                      <div className="font-mono-num text-xl font-bold text-[#745815]">
+                        {formatCurrency(opt.totalFare)}
+                      </div>
+                      <div className="font-mono-num text-xs text-[#4C534B]">
+                        {opt.minAvailableSeats} seat{opt.minAvailableSeats === 1 ? '' : 's'} left
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 space-y-3.5">
+                  {opt.legs.map((leg, idx) => {
+                    const depDisplay = formatTimeOnly(leg.originLocalCurrentDeparture || leg.originLocalDeparture);
+                    const arrDisplay = formatTimeOnly(leg.destinationLocalCurrentArrival || leg.destinationLocalArrival);
+                    const legChanged = leg.hasLastMinuteChange || leg.status === 'Delayed';
+
+                    return (
+                      <div key={leg.inventoryId} className="space-y-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                          <div className="sm:col-span-4">
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-mono-num text-lg sm:text-xl font-bold text-[#0E2D1F]">{depDisplay}</span>
+                              {legChanged && leg.originLocalCurrentDeparture && (
+                                <span className="font-mono-num text-xs line-through text-[#6E6B62]">
+                                  {formatTimeOnly(leg.originLocalDeparture)}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm font-semibold text-[#183024]">
+                              {leg.originCityName}, {leg.originRegion}
+                            </div>
+                            <div className="font-mono-num text-xs text-[#4C534B]">{leg.originTimeZone} (Local)</div>
+                          </div>
+
+                          <div className="sm:col-span-4 flex flex-col items-center text-center">
+                            <div className="font-mono-num text-xs font-bold text-[#745815]">
+                              {leg.flightNumber} &bull; {formatDuration(leg.durationMinutes)}
+                            </div>
+                            <div className="w-full flex items-center gap-1.5 my-1.5">
+                              <span className="w-2 h-2 rounded-full bg-[#0E2D1F] shrink-0" />
+                              <div className="h-[1.5px] flex-1 bg-[#D8CEB4]" />
+                              <Plane className="w-4 h-4 text-[#745815] shrink-0" />
+                              <div className="h-[1.5px] flex-1 bg-[#D8CEB4]" />
+                              <span className="w-2 h-2 rounded-full bg-[#745815] shrink-0" />
+                            </div>
+                            <div className="text-xs text-[#4C534B] font-medium">
+                              {leg.cabinClassName} &bull; {leg.smokingOptionName}
+                            </div>
+                          </div>
+
+                          <div className="sm:col-span-4 sm:text-right">
+                            <div className="flex items-baseline sm:justify-end gap-2">
+                              <span className="font-mono-num text-lg sm:text-xl font-bold text-[#0E2D1F]">{arrDisplay}</span>
+                              {legChanged && leg.destinationLocalCurrentArrival && (
+                                <span className="font-mono-num text-xs line-through text-[#6E6B62]">
+                                  {formatTimeOnly(leg.destinationLocalArrival)}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm font-semibold text-[#183024]">
+                              {leg.destinationCityName}, {leg.destinationRegion}
+                            </div>
+                            <div className="font-mono-num text-xs text-[#4C534B]">{leg.destinationTimeZone} (Local)</div>
+                          </div>
+                        </div>
+
+                        {idx < opt.legs.length - 1 && (
+                          <div className="rounded-xl bg-[#EFE9DA]/85 border border-[#DFD5BC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[#745815]">
+                            <span className="inline-flex items-center gap-2 font-semibold">
+                              <Clock className="w-4 h-4 text-[#745815]" />
+                              Connection in {leg.destinationCityName}
+                            </span>
+                            <span className="font-mono-num font-bold">
+                              Layover: {formatDuration(getLayoverMinutes(leg, opt.legs[idx + 1]))}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-[#EFE9DA] flex flex-wrap items-center justify-between gap-2 text-sm text-[#4C534B]">
+                  <span className="inline-flex items-center gap-1.5 font-mono-num">
+                    <Clock className="w-4 h-4 text-[#745815]" />
+                    Total duration: {formatDuration(opt.totalDurationMinutes)} &bull; {opt.totalDistanceMiles} mi
+                  </span>
+                  <span className={`font-bold ${isSelected ? 'text-[#745815]' : 'text-[#0E2D1F]'}`}>
+                    {isSelected ? 'Selected Itinerary' : 'Click to Select'}
+                  </span>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -394,18 +548,18 @@ export const BookingSearchPage: React.FC = () => {
       <section className="jetly-poster-band">
         <div className="jetly-page-container space-y-5">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#9c7e32]">Jetly Flight Availability</p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">Book Your Flight</h1>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#745815]">Jetly Flight Availability</p>
+            <h1 className="font-display text-3xl sm:text-[2.35rem] font-extrabold text-[#0E2D1F]">Book Your Flight</h1>
           </div>
 
-          <form onSubmit={handleSearch} className="jetly-card rounded-2xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#efe8d8] pb-3">
+          <form onSubmit={handleSearch} className="jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFE8D8] pb-3">
               <div className="flex items-center gap-6">
                 <button
                   type="button"
                   onClick={() => setTripType('OneWay')}
-                  className={`pb-2 text-sm font-bold border-b-2 transition ${
-                    tripType === 'OneWay' ? 'border-[#9c7e32] text-[#123524]' : 'border-transparent text-[#757268]'
+                  className={`pb-2 text-base font-bold border-b-2 transition-colors ${
+                    tripType === 'OneWay' ? 'border-[#745815] text-[#0E2D1F]' : 'border-transparent text-[#5C5B52]'
                   }`}
                 >
                   One Way
@@ -413,19 +567,19 @@ export const BookingSearchPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTripType('RoundTrip')}
-                  className={`pb-2 text-sm font-bold border-b-2 transition ${
-                    tripType === 'RoundTrip' ? 'border-[#9c7e32] text-[#123524]' : 'border-transparent text-[#757268]'
+                  className={`pb-2 text-base font-bold border-b-2 transition-colors ${
+                    tripType === 'RoundTrip' ? 'border-[#745815] text-[#0E2D1F]' : 'border-transparent text-[#5C5B52]'
                   }`}
                 >
                   Round Trip
                 </button>
               </div>
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#3f4941] cursor-pointer">
+              <label className="inline-flex items-center gap-2.5 text-sm font-semibold text-[#2E3830] cursor-pointer min-h-[36px]">
                 <input
                   type="checkbox"
                   checked={useDateRange}
                   onChange={(e) => setUseDateRange(e.target.checked)}
-                  className="accent-[#123524]"
+                  className="w-4 h-4 accent-[#0E2D1F]"
                 />
                 Search Date Range
               </label>
@@ -433,11 +587,9 @@ export const BookingSearchPage: React.FC = () => {
 
             <div className="grid md:grid-cols-12 gap-4 items-end">
               <div className="md:col-span-3">
-                <label className="block text-xs font-semibold text-[#3f4941] mb-1">
-                  Origin City (try &ldquo;Springfield&rdquo; or &ldquo;Boston&rdquo;)
-                </label>
+                <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Origin City</label>
                 <div className="relative">
-                  <MapPin className="w-4 h-4 text-[#9c7e32] absolute left-3 top-3" />
+                  <MapPin className="w-4 h-4 text-[#745815] absolute left-3.5 top-3.5" />
                   <input
                     type="text"
                     value={originQuery}
@@ -446,8 +598,8 @@ export const BookingSearchPage: React.FC = () => {
                       setOriginCity(null);
                     }}
                     list="served-cities-list"
-                    placeholder="City name"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    placeholder="City or hub name"
+                    className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                     required
                   />
                 </div>
@@ -462,7 +614,8 @@ export const BookingSearchPage: React.FC = () => {
                     setOriginCity(destCity);
                     setDestCity(originCity);
                   }}
-                  className="p-2.5 rounded-full border border-[#ded5c1] hover:bg-[#f4efe4] text-[#123524]"
+                  className="p-2.5 min-w-[44px] min-h-[44px] rounded-full border border-[#D8CEB4] hover:bg-[#EFE9DA] text-[#0E2D1F] inline-flex items-center justify-center transition-colors"
+                  aria-label="Swap origin and destination cities"
                   title="Swap cities"
                 >
                   <ArrowRightLeft className="w-4 h-4" />
@@ -470,9 +623,9 @@ export const BookingSearchPage: React.FC = () => {
               </div>
 
               <div className="md:col-span-3">
-                <label className="block text-xs font-semibold text-[#3f4941] mb-1">Destination City</label>
+                <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Destination City</label>
                 <div className="relative">
-                  <Compass className="w-4 h-4 text-[#9c7e32] absolute left-3 top-3" />
+                  <Compass className="w-4 h-4 text-[#745815] absolute left-3.5 top-3.5" />
                   <input
                     type="text"
                     value={destQuery}
@@ -481,19 +634,19 @@ export const BookingSearchPage: React.FC = () => {
                       setDestCity(null);
                     }}
                     list="served-cities-list"
-                    placeholder="City name"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    placeholder="City or hub name"
+                    className="w-full pl-10 pr-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                     required
                   />
                 </div>
               </div>
 
               <div className="md:col-span-3">
-                <label className="block text-xs font-semibold text-[#3f4941] mb-1">Cabin Class</label>
+                <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Cabin Class</label>
                 <select
                   value={cabinClassId}
                   onChange={(e) => setCabinClassId(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px] bg-white"
                 >
                   {refData?.cabinClasses.map((c) => (
                     <option key={c.cabinClassId} value={c.cabinClassId}>
@@ -504,11 +657,11 @@ export const BookingSearchPage: React.FC = () => {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-[#3f4941] mb-1">Smoking Preference</label>
+                <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Smoking Preference</label>
                 <select
                   value={smokingOptionId}
                   onChange={(e) => setSmokingOptionId(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px] bg-white"
                 >
                   {refData?.smokingOptions.map((s) => (
                     <option key={s.smokingOptionId} value={s.smokingOptionId}>
@@ -529,28 +682,28 @@ export const BookingSearchPage: React.FC = () => {
 
             <div className="grid md:grid-cols-12 gap-4 items-end">
               <div className={useDateRange ? 'md:col-span-2' : 'md:col-span-3'}>
-                <label className="block text-xs font-semibold text-[#3f4941] mb-1">Departure Date</label>
+                <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Departure Date</label>
                 <input
                   type="date"
                   min={todayStr}
                   max={maxDateStr}
                   value={departureDate}
                   onChange={(e) => setDepartureDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                  className="font-mono-num w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                   required
                 />
               </div>
 
               {useDateRange && (
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-[#3f4941] mb-1">Departure Range End</label>
+                  <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Departure Range End</label>
                   <input
                     type="date"
                     min={departureDate}
                     max={maxDateStr}
                     value={departureDateEnd}
                     onChange={(e) => setDepartureDateEnd(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                    className="font-mono-num w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                     required
                   />
                 </div>
@@ -559,27 +712,27 @@ export const BookingSearchPage: React.FC = () => {
               {tripType === 'RoundTrip' && (
                 <>
                   <div className={useDateRange ? 'md:col-span-2' : 'md:col-span-3'}>
-                    <label className="block text-xs font-semibold text-[#3f4941] mb-1">Return Date</label>
+                    <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Return Date</label>
                     <input
                       type="date"
                       min={departureDate}
                       max={maxDateStr}
                       value={returnDate}
                       onChange={(e) => setReturnDate(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                      className="font-mono-num w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                       required
                     />
                   </div>
                   {useDateRange && (
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-semibold text-[#3f4941] mb-1">Return Range End</label>
+                      <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Return Range End</label>
                       <input
                         type="date"
                         min={returnDate}
                         max={maxDateStr}
                         value={returnDateEnd}
                         onChange={(e) => setReturnDateEnd(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                        className="font-mono-num w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                         required
                       />
                     </div>
@@ -587,10 +740,10 @@ export const BookingSearchPage: React.FC = () => {
                 </>
               )}
 
-              <div className="md:col-span-4 flex flex-wrap gap-2">
+              <div className="md:col-span-4 flex flex-wrap gap-2.5">
                 {refData?.passengerTypes.map((pt) => (
-                  <div key={pt.passengerTypeId} className="flex-1 min-w-[85px]">
-                    <label className="block text-[11px] font-semibold text-[#3f4941] mb-1">
+                  <div key={pt.passengerTypeId} className="flex-1 min-w-[96px]">
+                    <label className="block text-xs font-semibold text-[#2E3830] mb-1.5">
                       {pt.name} ({pt.fareMultiplier}x)
                     </label>
                     <input
@@ -601,7 +754,7 @@ export const BookingSearchPage: React.FC = () => {
                       onChange={(e) =>
                         setPaxCounts({ ...paxCounts, [pt.passengerTypeId]: Math.max(0, Number(e.target.value)) })
                       }
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#ded5c1] text-sm"
+                      className="font-mono-num w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                     />
                   </div>
                 ))}
@@ -611,7 +764,7 @@ export const BookingSearchPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={searching}
-                  className="w-full px-5 py-2.5 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+                  className="w-full px-5 py-3 min-h-[44px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
                 >
                   <Search className="w-4 h-4" />
                   {searching ? 'Searching...' : 'Search Flights'}
@@ -635,48 +788,163 @@ export const BookingSearchPage: React.FC = () => {
 
       <section className="jetly-page-container py-6 space-y-5">
         {error && (
-          <div className="rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm font-medium text-rose-800">
+          <div role="alert" className="rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm font-medium text-rose-900">
             {error}
           </div>
         )}
 
+        {searching && (
+          <div className="jetly-card rounded-2xl p-6 space-y-4">
+            <Skeleton className="h-7 w-56 bg-[#E6DEC8]/60" />
+            <Skeleton className="h-32 w-full rounded-2xl bg-[#E6DEC8]/50" />
+            <Skeleton className="h-32 w-full rounded-2xl bg-[#E6DEC8]/50" />
+          </div>
+        )}
+
+        {checkoutHold && (
+          <div className="jetly-card rounded-2xl p-6 border-2 border-[#9A7B2C] space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Secure Airline Checkout</p>
+                <h2 className="font-display text-2xl font-bold text-[#103222]">
+                  Complete Payment for Hold{' '}
+                  <span className="font-mono-num">{checkoutHold.blockingNumber}</span>
+                </h2>
+                <p className="text-xs text-[#5C5B52] mt-0.5">
+                  Not ticketed yet — pay within the hold timer below to issue your e-ticket and earn SkyMiles.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <HoldCountdown
+                  expiresAtUtc={checkoutHold.holdExpiresAtUtc}
+                  confirmByDate={checkoutHold.confirmByDate}
+                />
+                <StatusBadge status={checkoutHold.status} />
+              </div>
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 space-y-4">
+                <div className="rounded-2xl bg-[#FAF7F0] border border-[#E6DEC8] p-4 space-y-3 text-xs">
+                  <div className="font-bold text-[#103222] uppercase tracking-wider">Itinerary Summary</div>
+                  {checkoutHold.legs.map((leg) => (
+                    <div key={leg.legId} className="flex items-center justify-between gap-2 border-b border-[#EFE8D8] pb-2 last:border-0 last:pb-0">
+                      <div>
+                        <span className="font-mono-num font-bold text-[#103222]">{leg.flightNumber}</span>{' '}
+                        <span>{leg.originCity} &rarr; {leg.destinationCity}</span>
+                        <div className="font-mono-num text-[#5C5B52]">
+                          {formatDateOnly(leg.flightDate)} &bull; {leg.cabinClassName}
+                        </div>
+                      </div>
+                      <span className="font-mono-num font-bold text-[#9A7B2C]">{formatCurrency(leg.fareAmount)}</span>
+                    </div>
+                  ))}
+                  <div className="pt-2 border-t border-[#E4DCC6] flex justify-between text-base font-bold text-[#0E2D1F]">
+                    <span>Total Due (incl. taxes)</span>
+                    <span className="font-mono-num text-[#745815]">{formatCurrency(checkoutHold.totalAmount)}</span>
+                  </div>
+                </div>
+
+                {checkoutHold.payments.length > 0 && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs space-y-1">
+                    <div className="font-bold text-rose-900">Previous Attempt(s)</div>
+                    {checkoutHold.payments.map((p) => (
+                      <div key={p.paymentId} className="text-rose-900 font-mono-num text-[11px]">
+                        {p.cardBrand || 'Card'} •••• {p.cardLast4} &bull; {p.status}: {p.failureReason || 'Declined'}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7">
+                <PaymentCardForm
+                  amount={checkoutHold.totalAmount}
+                  busy={paymentBusy}
+                  serverError={checkoutError}
+                  defaultCardholderName={user ? `${user.firstName} ${user.lastName}` : ''}
+                  onSubmit={handlePayCheckoutHold}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {createdReservation && (
-          <div className="jetly-card rounded-2xl p-6 border-2 border-[#123524] bg-emerald-50/60 space-y-3">
+          <div className="jetly-card rounded-2xl p-6 border-2 border-[#103222] bg-emerald-50/70 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-6 h-6 text-[#123524]" />
+                <CheckCircle2 className="w-6 h-6 text-[#103222]" />
                 <div>
-                  <h3 className="font-display text-xl font-bold text-[#123524]">
+                  <h3 className="font-display text-xl font-bold text-[#103222]">
                     {createdReservation.status === 'Blocked'
-                      ? 'Ticket Blocked Successfully'
-                      : 'Ticket Purchased & Confirmed'}
+                      ? 'Seat Hold Created — Payment Required'
+                      : 'Payment Succeeded and E-Ticket Issued'}
                   </h3>
-                  <p className="text-xs text-[#4b564e]">
+                  <p className="text-xs text-[#4B564E]">
                     {createdReservation.status === 'Blocked'
-                      ? `Confirm before ${formatDateOnly(createdReservation.confirmByDate || '')}. A reminder is scheduled 3 weeks prior to departure.`
-                      : `Your SkyMiles account gained ${createdReservation.skyMilesChanged || 0} miles.`}
+                      ? 'Not Ticketed – Awaiting Payment. No e-ticket or SkyMiles are issued until payment succeeds.'
+                      : `Your SkyMiles account gained +${createdReservation.skyMilesChanged || 0} miles.`}
                   </p>
                 </div>
               </div>
-              <StatusBadge status={createdReservation.status} />
+              <div className="flex flex-wrap items-center gap-2">
+                {createdReservation.status === 'Blocked' && (
+                  <HoldCountdown
+                    expiresAtUtc={createdReservation.holdExpiresAtUtc}
+                    confirmByDate={createdReservation.confirmByDate}
+                  />
+                )}
+                <StatusBadge status={createdReservation.status} />
+              </div>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-4 bg-white rounded-xl p-4 border border-[#e5dcc9]">
+            <div className="grid sm:grid-cols-3 gap-4 bg-white rounded-xl p-4 border border-[#E6DEC8] items-center">
               <div>
-                <span className="text-[11px] text-[#706d64] uppercase font-semibold">Reference Number</span>
-                <p className="text-lg font-bold text-[#123524]">
+                <span className="text-[11px] text-[#706D64] uppercase font-semibold">
+                  {createdReservation.status === 'Confirmed' ? 'E-Ticket and PNR' : 'PNR / Hold Code'}
+                </span>
+                {createdReservation.ticketNumber && (
+                  <p className="font-mono-num text-base font-bold text-[#103222]">
+                    Ticket: {createdReservation.ticketNumber}
+                  </p>
+                )}
+                <p className="font-mono-num text-sm font-bold text-[#9A7B2C]">
                   {createdReservation.confirmationNumber || createdReservation.blockingNumber}
                 </p>
               </div>
               <div>
-                <span className="text-[11px] text-[#706d64] uppercase font-semibold">Total Amount</span>
-                <p className="text-lg font-bold text-[#9c7e32]">{formatCurrency(createdReservation.totalAmount)}</p>
+                <span className="text-xs text-[#4C534B] uppercase font-semibold">Total Amount</span>
+                <p className="font-mono-num text-xl font-bold text-[#745815]">{formatCurrency(createdReservation.totalAmount)}</p>
               </div>
-              <div className="flex items-center justify-end">
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
+                {createdReservation.status === 'Blocked' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCheckoutHold(createdReservation);
+                      setCreatedReservation(null);
+                    }}
+                    className="px-5 py-2.5 min-h-[42px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    Pay Now
+                  </button>
+                )}
+                {createdReservation.status === 'Confirmed' && createdReservation.ticketNumber && (
+                  <button
+                    type="button"
+                    onClick={() => setETicketTarget(createdReservation)}
+                    className="px-5 py-2.5 min-h-[42px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2"
+                  >
+                    <Ticket className="w-4 h-4" />
+                    View E-Ticket
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => navigate('/my-bookings')}
-                  className="px-5 py-2.5 rounded-full jetly-green-btn text-xs font-bold uppercase tracking-wider"
+                  className="px-5 py-2.5 min-h-[42px] rounded-full jetly-green-btn text-sm font-bold uppercase tracking-wider"
                 >
                   Go to My Bookings
                 </button>
@@ -685,9 +953,55 @@ export const BookingSearchPage: React.FC = () => {
           </div>
         )}
 
-        {searchResult && (
+        {!searching && !searchResult && !checkoutHold && !createdReservation && (
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#745815]">Recommended Flight Corridors</p>
+              <h2 className="font-display text-2xl font-bold text-[#0E2D1F]">Popular Direct and Connecting Routes</h2>
+            </div>
+            <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {[
+                { from: 'New York', to: 'London', date: '2026-12-20', note: 'Direct flagship & date range available' },
+                { from: 'Hanoi', to: 'Ho Chi Minh City', date: '2026-12-20', note: 'Connecting itinerary via Da Nang' },
+                { from: 'Dubai', to: 'London', date: '2026-12-20', note: 'Evening long-haul international' },
+                { from: 'Singapore', to: 'Tokyo', date: '2026-12-20', note: 'Morning Pacific departure' },
+              ].map((corridor) => (
+                <button
+                  key={`${corridor.from}-${corridor.to}`}
+                  type="button"
+                  onClick={() => {
+                    const o = cities.find((c) => c.cityName === corridor.from) || null;
+                    const d = cities.find((c) => c.cityName === corridor.to) || null;
+                    setOriginQuery(corridor.from);
+                    setDestQuery(corridor.to);
+                    setOriginCity(o);
+                    setDestCity(d);
+                    setOriginResolution(null);
+                    setDestResolution(null);
+                    setDepartureDate(corridor.date);
+                    setUseDateRange(false);
+                  }}
+                  className="jetly-card rounded-2xl p-5 text-left hover:border-[#745815] transition-colors space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#745815] font-mono-num">
+                      {corridor.date}
+                    </span>
+                    <Plane className="w-4 h-4 text-[#0E2D1F]" />
+                  </div>
+                  <div className="font-display text-lg font-bold text-[#0E2D1F]">
+                    {corridor.from} → {corridor.to}
+                  </div>
+                  <p className="text-sm text-[#4C534B]">{corridor.note}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!searching && searchResult && (
           <div className="space-y-6">
-            {renderItineraryTable(
+            {renderItineraryCards(
               'Onward Available Flights',
               searchResult.onwardOptions,
               searchResult.hasDirectOnward,
@@ -696,7 +1010,7 @@ export const BookingSearchPage: React.FC = () => {
             )}
 
             {tripType === 'RoundTrip' &&
-              renderItineraryTable(
+              renderItineraryCards(
                 'Return Available Flights',
                 searchResult.returnOptions,
                 searchResult.hasDirectReturn,
@@ -706,28 +1020,28 @@ export const BookingSearchPage: React.FC = () => {
 
             {quote && (
               <div className="jetly-card rounded-2xl p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efe8d8] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-[#9c7e32]">Fare &amp; Policy Summary</p>
-                    <h3 className="font-display text-2xl font-bold text-[#123524]">Complete Your Reservation</h3>
+                    <p className="text-xs font-bold uppercase tracking-widest text-[#745815]">Fare and Policy Summary</p>
+                    <h3 className="font-display text-2xl font-bold text-[#0E2D1F]">Complete Your Reservation</h3>
                   </div>
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#123524] bg-[#f4efe4] px-3.5 py-2 rounded-full">
-                    <Sparkles className="w-4 h-4 text-[#9c7e32]" />
-                    Earn +{quote.estimatedSkyMiles} SkyMiles upon purchase
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#0E2D1F] bg-[#EFE9DA] px-4 py-2 rounded-full font-mono-num">
+                    <Sparkles className="w-4 h-4 text-[#745815]" />
+                    Earn +{quote.estimatedSkyMiles} SkyMiles after payment succeeds
                   </div>
                 </div>
 
                 <div className="grid lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-7 space-y-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#3f4941] mb-1.5">
-                        <Tag className="w-3.5 h-3.5 inline mr-1 text-[#9c7e32]" />
+                      <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">
+                        <Tag className="w-4 h-4 inline mr-1.5 text-[#745815]" />
                         Apply Active Promotion (Optional)
                       </label>
                       <select
                         value={selectedPromotionId ?? ''}
                         onChange={(e) => setSelectedPromotionId(e.target.value ? Number(e.target.value) : null)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#ded5c1] text-sm bg-white"
+                        className="w-full px-4 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px] bg-white"
                       >
                         <option value="">No promotion applied</option>
                         {searchResult.activePromotions.map((p) => (
@@ -741,36 +1055,40 @@ export const BookingSearchPage: React.FC = () => {
                     <CancellationPolicyTable policies={quote.cancellationPolicies} />
                   </div>
 
-                  <div className="lg:col-span-5 rounded-2xl bg-[#faf8f3] border border-[#e6decb] p-5 space-y-4">
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between text-[#5b5e57]">
+                  <div className="lg:col-span-5 rounded-2xl bg-[#FAF7F0] border border-[#E4DCC6] p-5 space-y-4">
+                    <div className="space-y-2.5 text-[15px]">
+                      <div className="flex justify-between text-[#4C534B]">
                         <span>Passengers</span>
-                        <span className="font-semibold text-[#123524]">{quote.totalPassengers}</span>
+                        <span className="font-mono-num font-semibold text-[#0E2D1F]">{quote.totalPassengers}</span>
                       </div>
-                      <div className="flex justify-between text-[#5b5e57]">
+                      <div className="flex justify-between text-[#4C534B]">
                         <span>Subtotal</span>
-                        <span>{formatCurrency(quote.subtotal)}</span>
+                        <span className="font-mono-num">{formatCurrency(quote.subtotal)}</span>
                       </div>
                       {quote.discountAmount > 0 && (
-                        <div className="flex justify-between text-emerald-700 font-medium">
+                        <div className="flex justify-between text-emerald-800 font-medium">
                           <span>Promotion Discount ({quote.discountPercent}%)</span>
-                          <span>-{formatCurrency(quote.discountAmount)}</span>
+                          <span className="font-mono-num">-{formatCurrency(quote.discountAmount)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between text-lg font-bold text-[#123524] pt-2 border-t border-[#e5dcc9]">
-                        <span>Total Price</span>
-                        <span className="text-[#9c7e32]">{formatCurrency(quote.totalAmount)}</span>
+                      <div className="flex justify-between text-[#4C534B]">
+                        <span>Taxes and Airport Fees ({quote.taxRatePercent}%)</span>
+                        <span className="font-mono-num">{formatCurrency(quote.taxAmount)}</span>
+                      </div>
+                      <div className="flex justify-between text-xl font-bold text-[#0E2D1F] pt-3 border-t border-[#E4DCC6]">
+                        <span>Total Price (USD)</span>
+                        <span className="font-mono-num text-[#745815]">{formatCurrency(quote.totalAmount)}</span>
                       </div>
                     </div>
 
                     {!isAuthenticated || !isCustomer ? (
-                      <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2.5">
-                        <p className="text-xs font-semibold text-amber-900">
-                          Guests can only check availability. Please sign in or register a customer account to block or purchase tickets.
+                      <div className="rounded-xl bg-amber-50 border border-amber-300 p-4 space-y-3">
+                        <p className="text-sm font-semibold text-amber-950">
+                          Guests can only check availability. Please sign in or register a customer account to hold or purchase tickets.
                         </p>
                         <Link
                           to="/login"
-                          className="w-full py-2.5 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+                          className="w-full py-3 min-h-[44px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
                         >
                           <Plane className="w-4 h-4" />
                           Sign In / Register to Book
@@ -778,50 +1096,35 @@ export const BookingSearchPage: React.FC = () => {
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <div>
-                          <label className="block text-xs font-semibold text-[#3f4941] mb-1">
-                            <CreditCard className="w-3.5 h-3.5 inline mr-1 text-[#9c7e32]" />
-                            Credit Card Number (optional — defaults to Preferred Card)
-                          </label>
-                          <input
-                            type="text"
-                            value={cardNumber}
-                            onChange={(e) => setCardNumber(e.target.value)}
-                            placeholder="Leave blank to use saved card"
-                            maxLength={19}
-                            className="w-full px-3.5 py-2 rounded-xl border border-[#ded5c1] bg-white text-sm"
-                          />
-                        </div>
-
                         {quote.blockRestrictionReason && (
-                          <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+                          <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-sm text-amber-950">
                             {quote.blockRestrictionReason}
                           </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <button
                             type="button"
                             disabled={!quote.canBlock || bookingBusy}
-                            onClick={() => handleReserve('block')}
-                            className="py-3 rounded-full border border-[#9c7e32] text-[#8d7128] text-xs font-bold uppercase tracking-wider hover:bg-[#faf0d7] disabled:opacity-45 disabled:cursor-not-allowed transition"
+                            onClick={() => handleCreateHold(false)}
+                            className="py-3 min-h-[44px] rounded-full border-2 border-[#745815] text-[#745815] text-sm font-bold uppercase tracking-wider hover:bg-[#FAF0D7] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                           >
                             Block Free Hold
                           </button>
                           <button
                             type="button"
                             disabled={bookingBusy}
-                            onClick={() => handleReserve('buy')}
-                            className="py-3 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider"
+                            onClick={() => handleCreateHold(true)}
+                            className="py-3 min-h-[44px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider"
                           >
-                            {bookingBusy ? 'Processing...' : 'Buy Now'}
+                            {bookingBusy ? 'Holding Seats...' : 'Proceed to Payment'}
                           </button>
                         </div>
 
                         {quote.canBlock && quote.confirmByDate && (
-                          <p className="text-[11px] text-[#5e625b] text-center">
-                            Block at $0 now. Final confirmation required before{' '}
-                            <strong>{formatDateOnly(quote.confirmByDate)}</strong>.
+                          <p className="text-xs text-[#4C534B] text-center">
+                            Free hold reserves seats until{' '}
+                            <strong className="font-mono-num">{formatDateOnly(quote.confirmByDate)}</strong>. Tickets issue after payment succeeds.
                           </p>
                         )}
                       </div>
@@ -833,6 +1136,8 @@ export const BookingSearchPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      <ETicketModal reservation={eTicketTarget} onClose={() => setETicketTarget(null)} />
     </div>
   );
 };

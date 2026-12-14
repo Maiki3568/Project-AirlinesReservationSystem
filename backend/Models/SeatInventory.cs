@@ -9,6 +9,7 @@ public class SeatInventory
     public int TotalSeats { get; set; }
     public int AvailableSeats { get; set; }
     public decimal BaseFare { get; set; }
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
     public FlightSchedule FlightSchedule { get; set; } = null!;
     public CabinClass CabinClass { get; set; } = null!;

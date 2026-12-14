@@ -360,9 +360,36 @@ namespace Ars.Api.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<string>("CardBrand")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("CardExpiry")
+                        .HasMaxLength(7)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(7)");
+
                     b.Property<string>("CardLast4")
                         .IsRequired()
                         .HasColumnType("char(4)");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("GatewayTransactionId")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int?>("ParentPaymentId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("PaymentDate")
                         .ValueGeneratedOnAdd()
@@ -375,11 +402,33 @@ namespace Ars.Api.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<string>("ProcessedByUserId")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
                     b.Property<int>("ReservationId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Succeeded");
+
                     b.HasKey("PaymentId")
                         .HasName("PK_Payment");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Pay_Idempotency")
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.HasIndex("ParentPaymentId");
+
+                    b.HasIndex("ProcessedByUserId");
 
                     b.HasIndex("ReservationId")
                         .HasDatabaseName("IX_Pay_Reservation");
@@ -387,6 +436,8 @@ namespace Ars.Api.Migrations
                     b.ToTable("Payment", "dbo", t =>
                         {
                             t.HasCheckConstraint("CK_Pay_Amount", "Amount > 0");
+
+                            t.HasCheckConstraint("CK_Pay_Status", "Status IN ('Pending','Succeeded','Failed','Refunded','PartiallyRefunded')");
 
                             t.HasCheckConstraint("CK_Pay_Type", "PaymentType IN ('Charge','Refund')");
                         });
@@ -484,6 +535,14 @@ namespace Ars.Api.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<DateTime?>("HoldExpiresAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("ProcessedByUserId")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
                     b.Property<int?>("PromotionId")
                         .HasColumnType("int");
 
@@ -498,6 +557,11 @@ namespace Ars.Api.Migrations
                         .HasMaxLength(10)
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
+
+                    b.Property<string>("TicketNumber")
+                        .HasMaxLength(25)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(25)");
 
                     b.Property<decimal>("TotalAmount")
                         .HasColumnType("decimal(12,2)");
@@ -532,7 +596,14 @@ namespace Ars.Api.Migrations
                         .HasDatabaseName("UQ_Res_Confirmation")
                         .HasFilter("[ConfirmationNumber] IS NOT NULL");
 
+                    b.HasIndex("ProcessedByUserId");
+
                     b.HasIndex("PromotionId");
+
+                    b.HasIndex("TicketNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Res_Ticket")
+                        .HasFilter("[TicketNumber] IS NOT NULL");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_Res_User");
@@ -545,7 +616,7 @@ namespace Ars.Api.Migrations
 
                             t.HasCheckConstraint("CK_Res_Refund", "RefundAmount IS NULL OR RefundAmount >= 0");
 
-                            t.HasCheckConstraint("CK_Res_Status", "Status IN ('Blocked','Confirmed','Cancelled')");
+                            t.HasCheckConstraint("CK_Res_Status", "Status IN ('Blocked','Confirmed','Cancelled','Expired')");
 
                             t.HasCheckConstraint("CK_Res_Total", "TotalAmount >= 0");
 
@@ -671,6 +742,13 @@ namespace Ars.Api.Migrations
 
                     b.Property<int>("CabinClassId")
                         .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("RowVersion");
 
                     b.Property<int>("ScheduleId")
                         .HasColumnType("int");
@@ -833,6 +911,18 @@ namespace Ars.Api.Migrations
 
             modelBuilder.Entity("Ars.Api.Models.Payment", b =>
                 {
+                    b.HasOne("Ars.Api.Models.Payment", "ParentPayment")
+                        .WithMany()
+                        .HasForeignKey("ParentPaymentId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Pay_Parent");
+
+                    b.HasOne("Ars.Api.Models.UserAccount", "ProcessedByUser")
+                        .WithMany()
+                        .HasForeignKey("ProcessedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Pay_ProcessedBy");
+
                     b.HasOne("Ars.Api.Models.Reservation", "Reservation")
                         .WithMany("Payments")
                         .HasForeignKey("ReservationId")
@@ -840,11 +930,21 @@ namespace Ars.Api.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_Pay_Reservation");
 
+                    b.Navigation("ParentPayment");
+
+                    b.Navigation("ProcessedByUser");
+
                     b.Navigation("Reservation");
                 });
 
             modelBuilder.Entity("Ars.Api.Models.Reservation", b =>
                 {
+                    b.HasOne("Ars.Api.Models.UserAccount", "ProcessedByUser")
+                        .WithMany()
+                        .HasForeignKey("ProcessedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Res_ProcessedBy");
+
                     b.HasOne("Ars.Api.Models.Promotion", "Promotion")
                         .WithMany("Reservations")
                         .HasForeignKey("PromotionId")
@@ -859,6 +959,8 @@ namespace Ars.Api.Migrations
                         .HasConstraintName("FK_Res_Customer");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("ProcessedByUser");
 
                     b.Navigation("Promotion");
                 });

@@ -57,8 +57,13 @@ public class PricingService : IPricingService
         var rules = await _db.PricingRules.ToListAsync();
         var passengerTypes = await _db.PassengerTypes.ToListAsync();
         var policies = await _db.CancellationPolicies.OrderByDescending(c => c.MinDaysBefore).ToListAsync();
-        var cutoffPolicy = await _db.AirlinePolicies.FirstOrDefaultAsync(p => p.PolicyKey == "BlockCutoffDays");
-        var blockCutoffDays = int.TryParse(cutoffPolicy?.PolicyValue, out var c) ? c : 14;
+        var airlinePolicies = await _db.AirlinePolicies.ToListAsync();
+        var blockCutoffDays = int.TryParse(
+            airlinePolicies.FirstOrDefault(p => p.PolicyKey == "BlockCutoffDays")?.PolicyValue,
+            out var c) ? c : 14;
+        var taxRatePercent = decimal.TryParse(
+            airlinePolicies.FirstOrDefault(p => p.PolicyKey == "TaxRatePercent")?.PolicyValue,
+            out var t) ? t : 10m;
 
         decimal subtotal = 0m;
         decimal totalDistanceMiles = 0m;
@@ -88,8 +93,7 @@ public class PricingService : IPricingService
             discountPercent = promo.DiscountPercent;
         }
 
-        var discountAmount = Math.Round(subtotal * (discountPercent / 100m), 2);
-        var totalAmount = Math.Round(subtotal - discountAmount, 2);
+        var (discountAmount, taxAmount, totalAmount) = ComputeTotals(subtotal, discountPercent, taxRatePercent);
 
         var daysUntilDeparture = earliestFlightDate!.Value.DayNumber - today.DayNumber;
         var canBlock = daysUntilDeparture > blockCutoffDays;
@@ -99,6 +103,8 @@ public class PricingService : IPricingService
             Subtotal = subtotal,
             DiscountPercent = discountPercent,
             DiscountAmount = discountAmount,
+            TaxRatePercent = taxRatePercent,
+            TaxAmount = taxAmount,
             TotalAmount = totalAmount,
             TotalPassengers = totalPassengers,
             EstimatedSkyMiles = (int)Math.Round(totalDistanceMiles * totalPassengers),
@@ -106,9 +112,21 @@ public class PricingService : IPricingService
             ConfirmByDate = canBlock ? earliestFlightDate.Value.AddDays(-blockCutoffDays) : null,
             BlockRestrictionReason = canBlock
                 ? null
-                : $"Blocking is not allowed within {blockCutoffDays} days of departure. You must buy the ticket directly.",
+                : $"Blocking is not allowed within {blockCutoffDays} days of departure. Please proceed to direct payment.",
             CancellationPolicies = _mapper.Map<List<CancellationPolicyDto>>(policies)
         };
+    }
+
+    public static (decimal DiscountAmount, decimal TaxAmount, decimal TotalAmount) ComputeTotals(
+        decimal subtotal,
+        decimal discountPercent,
+        decimal taxRatePercent)
+    {
+        var discountAmount = Math.Round(subtotal * (discountPercent / 100m), 2, MidpointRounding.AwayFromZero);
+        var discounted = Math.Max(0m, subtotal - discountAmount);
+        var taxAmount = Math.Round(discounted * (taxRatePercent / 100m), 2, MidpointRounding.AwayFromZero);
+        var totalAmount = Math.Round(discounted + taxAmount, 2, MidpointRounding.AwayFromZero);
+        return (discountAmount, taxAmount, totalAmount);
     }
 
     public static decimal ComputeLegFare(
@@ -133,6 +151,6 @@ public class PricingService : IPricingService
             passengerFactorSum += p.Quantity * pt.FareMultiplier;
         }
 
-        return Math.Round(baseFare * timeMultiplier * passengerFactorSum, 2);
+        return Math.Round(baseFare * timeMultiplier * passengerFactorSum, 2, MidpointRounding.AwayFromZero);
     }
 }

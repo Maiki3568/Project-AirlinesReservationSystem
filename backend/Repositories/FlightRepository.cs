@@ -16,12 +16,20 @@ public class FlightRepository : IFlightRepository
 
     public async Task<List<FlightSchedule>> GetSchedulesByDateRangeAsync(DateOnly startDate, DateOnly endDate)
     {
+        var nowUtc = DateTime.UtcNow;
         return await _db.FlightSchedules
             .Include(s => s.Flight).ThenInclude(f => f.Route).ThenInclude(r => r.OriginCity)
             .Include(s => s.Flight).ThenInclude(f => f.Route).ThenInclude(r => r.DestinationCity)
             .Include(s => s.SeatInventories).ThenInclude(i => i.CabinClass)
             .Include(s => s.SeatInventories).ThenInclude(i => i.SmokingOption)
-            .Where(s => s.FlightDate >= startDate && s.FlightDate <= endDate && s.Flight.IsOperational && s.Status != "Cancelled")
+            .Where(s =>
+                s.FlightDate >= startDate &&
+                s.FlightDate <= endDate &&
+                s.Flight.IsOperational &&
+                s.Status != "Cancelled" &&
+                s.Status != "Departed" &&
+                s.Status != "Arrived" &&
+                (s.CurrentDeparture ?? s.ScheduledDeparture) > nowUtc)
             .OrderBy(s => s.ScheduledDeparture)
             .ToListAsync();
     }

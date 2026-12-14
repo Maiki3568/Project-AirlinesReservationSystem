@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -28,24 +29,35 @@ public class AdminReservationsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ReservationDetailDto>> BookForCustomer([FromBody] AdminBookForUserDto dto)
     {
-        return Ok(await _adminService.BookForCustomerAsync(dto));
+        var staffUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await _adminService.BookForCustomerAsync(dto, staffUserId));
+    }
+
+    [HttpPost("pay")]
+    public async Task<ActionResult<ReservationDetailDto>> Pay([FromBody] PayReservationRequestDto dto)
+    {
+        var staffUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await _resService.PayReservationAsync(string.Empty, dto, isStaff: true, processedByUserId: staffUserId));
     }
 
     [HttpPost("confirm")]
     public async Task<ActionResult<ReservationDetailDto>> Confirm([FromBody] ConfirmReservationRequestDto dto)
     {
-        return Ok(await _resService.ConfirmBlockedReservationAsync(string.Empty, dto, isStaff: true));
+        var staffUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await _resService.ConfirmBlockedReservationAsync(string.Empty, dto, isStaff: true, processedByUserId: staffUserId));
     }
 
     [HttpPost("cancel")]
     public async Task<ActionResult<ReservationDetailDto>> Cancel([FromBody] CancelReservationRequestDto dto)
     {
-        return Ok(await _resService.CancelReservationAsync(string.Empty, dto, isStaff: true));
+        var staffUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await _resService.CancelReservationAsync(string.Empty, dto, isStaff: true, processedByUserId: staffUserId));
     }
 
     [HttpPost("reschedule")]
     public async Task<ActionResult<ReservationDetailDto>> Reschedule([FromBody] RescheduleReservationRequestDto dto)
     {
-        return Ok(await _resService.RescheduleReservationAsync(string.Empty, dto, isStaff: true));
+        var staffUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await _resService.RescheduleReservationAsync(string.Empty, dto, isStaff: true, processedByUserId: staffUserId));
     }
 }
