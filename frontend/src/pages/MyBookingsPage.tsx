@@ -319,7 +319,7 @@ export const MyBookingsPage: React.FC = () => {
         )}
 
         {r.status === 'Blocked' && (
-          <div className="rounded-xl bg-[#FBF5E6] border border-[#DEC98A] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E5415]">
+          <div className="rounded-xl bg-[#FEF3C7]/85 border border-[#E5C068] px-4 py-3.5 flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm text-[#78350F]">
             <div>
               <strong>Not Ticketed — Awaiting Payment:</strong>{' '}
               Complete card payment before expiry to issue your e-ticket and earn SkyMiles.
@@ -332,21 +332,21 @@ export const MyBookingsPage: React.FC = () => {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
-          <div className="space-y-1">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFE8D8] pb-3.5">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               {r.ticketNumber && (
-                <span className="font-mono-num text-sm font-bold text-[#103222] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                <span className="font-mono-num text-sm font-bold text-[#0E2D1F] bg-emerald-50 border border-emerald-300 px-3 py-0.5 rounded-full">
                   Ticket: {r.ticketNumber}
                 </span>
               )}
               {r.confirmationNumber && (
-                <span className="font-mono-num text-sm font-bold text-[#103222]">
+                <span className="font-mono-num text-sm sm:text-[15px] font-bold text-[#0E2D1F]">
                   PNR: {r.confirmationNumber}
                 </span>
               )}
               {r.blockingNumber && (
-                <span className="font-mono-num text-sm font-bold text-[#9A7B2C]">
+                <span className="font-mono-num text-sm sm:text-[15px] font-bold text-[#745815]">
                   Hold: {r.blockingNumber}
                 </span>
               )}
@@ -357,61 +357,63 @@ export const MyBookingsPage: React.FC = () => {
               )}
               <StatusBadge status={r.status} />
             </div>
-            <p className="text-xs text-[#5C5B52]">
+            <p className="text-xs sm:text-sm text-[#4C534B]">
               {r.tripType} &bull; Booked <span className="font-mono-num">{formatDateTime(r.bookingDate)}</span>
               {r.status === 'Blocked' && r.confirmByDate && (
-                <span className="ml-2 font-bold text-[#7F631F] font-mono-num">
+                <span className="ml-2 font-bold text-[#745815] font-mono-num">
                   &bull; Deadline {formatDateOnly(r.confirmByDate)}
                 </span>
               )}
             </p>
           </div>
 
-          <div className="text-right">
-            <span className="text-xs text-[#6D6A61]">Total Amount</span>
-            <div className="font-mono-num text-lg font-bold text-[#103222]">{formatCurrency(r.totalAmount)}</div>
-            {r.refundAmount !== null && r.refundAmount !== undefined && (
-              <div className="font-mono-num text-xs font-semibold text-emerald-800">
-                Refunded: {formatCurrency(r.refundAmount)}
-              </div>
-            )}
+          <div className="w-full sm:w-auto flex sm:block items-baseline justify-between pt-2 sm:pt-0 border-t sm:border-t-0 border-[#EFE8D8]/70 sm:text-right">
+            <span className="text-xs sm:text-sm font-medium text-[#4C534B]">Total Amount</span>
+            <div>
+              <div className="font-mono-num text-xl font-bold text-[#0E2D1F]">{formatCurrency(r.totalAmount)}</div>
+              {r.refundAmount !== null && r.refundAmount !== undefined && (
+                <div className="font-mono-num text-xs font-semibold text-emerald-800">
+                  Refunded: {formatCurrency(r.refundAmount)}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {r.legs.map((leg) => (
             <div
               key={leg.legId}
-              className={`rounded-xl p-3.5 border ${
-                leg.hasLastMinuteChange ? 'bg-amber-50/75 border-amber-300' : 'bg-[#FAF7F0] border-[#E6DEC8]'
-              } flex flex-wrap items-center justify-between gap-3 text-xs`}
+              className={`rounded-xl p-4 border ${
+                leg.hasLastMinuteChange ? 'bg-amber-50/80 border-amber-300' : 'bg-[#FAF7F0] border-[#E4DCC6]'
+              } flex flex-wrap items-center justify-between gap-3 text-sm`}
             >
               <div>
-                <div className="flex flex-wrap items-center gap-2 font-bold text-[#103222]">
-                  <span className="px-2 py-0.5 rounded bg-[#103222] text-[#FAF7F0] text-[10px] uppercase tracking-wider">
+                <div className="flex flex-wrap items-center gap-2 font-bold text-[#0E2D1F]">
+                  <span className="px-2.5 py-0.5 rounded bg-[#0E2D1F] text-[#FAF7F0] text-xs uppercase tracking-wider">
                     {leg.direction}
                   </span>
                   <span className="font-mono-num">{leg.flightNumber}</span>
                   <span>
-                    {leg.originCity} &rarr; {leg.destinationCity}
+                    {leg.originCity} → {leg.destinationCity}
                   </span>
                   <StatusBadge status={leg.flightStatus} />
                 </div>
-                <div className="mt-1 text-[#595D56]">
-                  Date: <span className="font-mono-num">{formatDateOnly(leg.flightDate)}</span> &bull; {leg.cabinClassName} ({leg.smokingOptionName})
+                <div className="mt-1.5 text-xs sm:text-sm text-[#4C534B]">
+                  Date: <span className="font-mono-num font-medium">{formatDateOnly(leg.flightDate)}</span> &bull; {leg.cabinClassName} ({leg.smokingOptionName})
                 </div>
               </div>
 
               <div className="sm:text-right space-y-1">
-                <div>
+                <div className="text-sm text-[#2E3830]">
                   Scheduled:{' '}
-                  <strong className={`font-mono-num ${leg.hasLastMinuteChange ? 'line-through text-[#8D897E]' : ''}`}>
-                    {formatTimeOnly(leg.originLocalDeparture)} &rarr; {formatTimeOnly(leg.destinationLocalArrival)}
+                  <strong className={`font-mono-num ${leg.hasLastMinuteChange ? 'line-through text-[#6E6B62]' : 'text-[#0E2D1F]'}`}>
+                    {formatTimeOnly(leg.originLocalDeparture)} → {formatTimeOnly(leg.destinationLocalArrival)}
                   </strong>
                 </div>
                 {leg.hasLastMinuteChange && leg.originLocalCurrentDeparture && leg.destinationLocalCurrentArrival && (
-                  <div className="font-mono-num font-bold text-rose-900 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded inline-block">
-                    Updated: {formatTimeOnly(leg.originLocalCurrentDeparture)} &rarr;{' '}
+                  <div className="font-mono-num text-sm font-bold text-rose-900 bg-amber-100 border border-amber-300 px-3 py-1 rounded-lg inline-block">
+                    Updated: {formatTimeOnly(leg.originLocalCurrentDeparture)} →{' '}
                     {formatTimeOnly(leg.destinationLocalCurrentArrival)}
                   </div>
                 )}
@@ -421,27 +423,35 @@ export const MyBookingsPage: React.FC = () => {
         </div>
 
         {r.payments.length > 0 && (
-          <div className="rounded-xl bg-[#FAF7F0]/80 border border-[#E6DEC8] px-3.5 py-2.5 text-[11px] space-y-1">
-            <div className="font-bold text-[#103222] uppercase tracking-wider">Payment Ledger</div>
+          <div className="rounded-xl bg-[#FAF7F0]/90 border border-[#E4DCC6] px-4 py-3 text-xs sm:text-sm space-y-2">
+            <div className="font-bold text-[#0E2D1F] text-xs uppercase tracking-wider">Payment Transactions</div>
             {r.payments.map((p) => (
-              <div key={p.paymentId} className="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[#3C463E]">
-                <span>
-                  {p.paymentType} &bull; {p.cardBrand || 'Card'} •••• {p.cardLast4} &bull;{' '}
-                  <strong className={p.status === 'Failed' ? 'text-rose-800' : 'text-emerald-800'}>{p.status}</strong>
-                  {p.failureReason ? ` (${p.failureReason})` : ''}
+              <div key={p.paymentId} className="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[#2E3830]">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span>{p.paymentType} &bull; {p.cardBrand || 'Card'} •••• {p.cardLast4} &bull;</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                      p.status === 'Failed'
+                        ? 'bg-rose-50 text-rose-900 border border-rose-200'
+                        : 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                    }`}
+                  >
+                    {p.status}
+                  </span>
+                  {p.failureReason && <span className="text-rose-800 font-sans text-xs">({p.failureReason})</span>}
                 </span>
-                <strong>{formatCurrency(p.amount)}</strong>
+                <strong className="text-[#0E2D1F]">{formatCurrency(p.amount)}</strong>
               </div>
             ))}
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div className="text-xs text-[#5C5B52]">
+          <div className="text-sm text-[#4C534B]">
             Passengers: {r.passengers.map((p) => `${p.quantity}x ${p.name}`).join(', ')}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {r.status === 'Blocked' && (
               <>
                 <button
@@ -450,15 +460,15 @@ export const MyBookingsPage: React.FC = () => {
                     setPayError(null);
                     setPayTarget(r);
                   }}
-                  className="px-4 py-2 rounded-full jetly-gold-btn text-xs font-bold inline-flex items-center gap-1.5"
+                  className="px-5 py-2.5 min-h-[42px] rounded-full jetly-gold-btn text-sm font-bold inline-flex items-center gap-2"
                 >
-                  <CreditCard className="w-3.5 h-3.5" />
+                  <CreditCard className="w-4 h-4" />
                   Pay Now
                 </button>
                 <button
                   type="button"
                   onClick={() => openCancelModal(r)}
-                  className="px-4 py-2 rounded-full border border-rose-300 text-rose-800 text-xs font-bold hover:bg-rose-50 transition"
+                  className="px-4 py-2.5 min-h-[42px] rounded-full border border-rose-300 text-rose-800 text-sm font-bold hover:bg-rose-50 transition-colors"
                 >
                   Cancel Hold
                 </button>
@@ -470,24 +480,24 @@ export const MyBookingsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setETicketTarget(r)}
-                    className="px-4 py-2 rounded-full jetly-gold-btn text-xs font-bold inline-flex items-center gap-1.5"
+                    className="px-5 py-2.5 min-h-[42px] rounded-full jetly-gold-btn text-sm font-bold inline-flex items-center gap-2"
                   >
-                    <Ticket className="w-3.5 h-3.5" />
+                    <Ticket className="w-4 h-4" />
                     View E-Ticket
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => openRescheduleModal(r)}
-                  className="px-4 py-2 rounded-full jetly-green-btn text-xs font-bold inline-flex items-center gap-1.5"
+                  className="px-5 py-2.5 min-h-[42px] rounded-full jetly-green-btn text-sm font-bold inline-flex items-center gap-2"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
+                  <RefreshCw className="w-4 h-4" />
                   Reschedule
                 </button>
                 <button
                   type="button"
                   onClick={() => openCancelModal(r)}
-                  className="px-4 py-2 rounded-full border border-rose-300 text-rose-800 text-xs font-bold hover:bg-rose-50 transition"
+                  className="px-4 py-2.5 min-h-[42px] rounded-full border border-rose-300 text-rose-800 text-sm font-bold hover:bg-rose-50 transition-colors"
                 >
                   Cancel Ticket
                 </button>
@@ -503,8 +513,8 @@ export const MyBookingsPage: React.FC = () => {
     <div className="min-h-[calc(100vh-180px)]">
       <section className="jetly-poster-band">
         <div className="jetly-page-container">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Manage Trips</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">My Bookings and Ticket Status</h1>
+          <p className="text-xs font-bold uppercase tracking-widest text-[#745815]">Manage Trips</p>
+          <h1 className="font-display text-3xl sm:text-[2.35rem] font-extrabold text-[#0E2D1F]">My Bookings and Ticket Status</h1>
         </div>
       </section>
 
@@ -513,26 +523,26 @@ export const MyBookingsPage: React.FC = () => {
           <AccountSidebar />
 
           <div className="flex-1 space-y-6">
-            <div className="jetly-card rounded-2xl p-5 space-y-3">
+            <div className="jetly-card rounded-2xl p-5 sm:p-6 space-y-3">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-[220px]">
-                  <label className="block text-xs font-semibold text-[#3C463E] mb-1">
+                  <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">
                     Check Ticket Status by Hold or Confirmation Number
                   </label>
-                  <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2.5">
                     <input
                       type="text"
                       value={lookupCode}
                       onChange={(e) => setLookupCode(e.target.value)}
                       placeholder="e.g. CNF-JT88421 or BLK-JT90154"
-                      className="font-mono-num flex-1 px-4 py-2 rounded-xl border border-[#DED4BA] text-sm"
+                      className="font-mono-num flex-1 px-4 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                     />
                     <button
                       type="button"
                       onClick={() => handleLookupCode(lookupCode)}
-                      className="px-5 py-2.5 rounded-full jetly-gold-btn text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                      className="px-6 py-2.5 min-h-[44px] rounded-full jetly-gold-btn text-sm font-bold inline-flex items-center justify-center gap-2"
                     >
-                      <Search className="w-3.5 h-3.5" />
+                      <Search className="w-4 h-4" />
                       Check Status
                     </button>
                   </div>
@@ -541,11 +551,11 @@ export const MyBookingsPage: React.FC = () => {
               {lookedUp && (
                 <div className="pt-3 border-t border-[#EFE8D8]">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#9A7B2C]">Lookup Result</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#745815]">Lookup Result</span>
                     <button
                       type="button"
                       onClick={() => setLookedUp(null)}
-                      className="text-xs text-[#5C5B52] hover:underline"
+                      className="text-sm font-semibold text-[#4C534B] hover:underline"
                     >
                       Clear
                     </button>
@@ -567,7 +577,7 @@ export const MyBookingsPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 border-b border-[#E6DEC8] pb-2">
+            <div className="flex flex-wrap gap-2 border-b border-[#E4DCC6] pb-3">
               {[
                 { key: '', label: 'All Bookings' },
                 { key: 'Confirmed', label: 'Confirmed' },
@@ -579,10 +589,10 @@ export const MyBookingsPage: React.FC = () => {
                   key={t.key}
                   type="button"
                   onClick={() => setStatusFilter(t.key)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold transition ${
+                  className={`px-4 py-2 min-h-[40px] rounded-full text-sm font-bold transition-colors ${
                     statusFilter === t.key
-                      ? 'bg-[#103222] text-[#FAF7F0]'
-                      : 'bg-white border border-[#DED4BA] text-[#3B433C] hover:bg-[#F0EAD9]'
+                      ? 'bg-[#0E2D1F] text-[#FAF7F0]'
+                      : 'bg-white border border-[#D8CEB4] text-[#2E3830] hover:bg-[#EFE9DA]'
                   }`}
                 >
                   {t.label}

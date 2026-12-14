@@ -61,13 +61,13 @@ export const HoldCountdown: React.FC<HoldCountdownProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold font-mono-num border ${
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-[13px] font-semibold font-mono-num border ${
         isExpired || isUrgent
-          ? 'bg-rose-50 text-rose-900 border-rose-200'
-          : 'bg-[#FBF5E6] text-[#6E5415] border-[#DEC98A]'
+          ? 'bg-rose-50 text-rose-900 border-rose-300'
+          : 'bg-[#FEF3C7] text-[#78350F] border-[#E5C068]'
       }`}
     >
-      <Clock className="w-3.5 h-3.5 shrink-0" />
+      <Clock className="w-4 h-4 shrink-0" />
       <span>{isExpired ? 'Hold Expired' : `Pay within ${formatted}`}</span>
     </span>
   );

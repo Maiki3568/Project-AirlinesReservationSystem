@@ -26,34 +26,34 @@ export const NotFoundPage: React.FC = () => {
         transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
         className="jetly-card rounded-3xl max-w-2xl w-full p-8 sm:p-10 text-center space-y-6"
       >
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EFE7D3] text-[#7F631F] text-xs font-bold uppercase tracking-widest">
-          <Compass className="w-3.5 h-3.5" />
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#EFE7D3] text-[#745815] text-xs font-bold uppercase tracking-widest">
+          <Compass className="w-4 h-4" />
           Flight Path Off Radar
         </div>
 
         <div className="relative flex items-center justify-center py-2">
-          <span className="font-mono-num text-7xl sm:text-8xl font-bold text-[#103222] tracking-tight">404</span>
-          <div className="ml-4 w-14 h-14 rounded-2xl bg-[#103222] text-[#E2C673] flex items-center justify-center shadow-md animate-jetly-jelly">
-            <Plane className="w-7 h-7 -rotate-12" />
+          <span className="font-mono-num text-7xl sm:text-8xl font-bold text-[#0E2D1F] tracking-tight">404</span>
+          <div className="ml-4 w-16 h-16 rounded-2xl bg-[#0E2D1F] text-[#E5C97B] flex items-center justify-center shadow-md animate-jetly-jelly">
+            <Plane className="w-8 h-8 -rotate-12" />
           </div>
         </div>
 
         <div className="space-y-2">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#103222]">{title}</h1>
-          <p className="text-sm text-[#5C5B52] max-w-lg mx-auto leading-relaxed">{message}</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0E2D1F]">{title}</h1>
+          <p className="text-base text-[#4C534B] max-w-lg mx-auto leading-relaxed">{message}</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             to="/"
-            className="px-6 py-3 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+            className="px-6 py-3 min-h-[44px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2"
           >
             <Home className="w-4 h-4" />
             Return Home
           </Link>
           <Link
             to="/booking"
-            className="px-6 py-3 rounded-full jetly-green-btn text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+            className="px-6 py-3 min-h-[44px] rounded-full jetly-green-btn text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2"
           >
             <Search className="w-4 h-4" />
             Search Flights
@@ -61,7 +61,7 @@ export const NotFoundPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="px-5 py-3 rounded-full bg-white border border-[#DED4BA] text-xs font-bold uppercase tracking-wider text-[#103222] hover:bg-[#F0EAD9] transition inline-flex items-center gap-2"
+            className="px-5 py-3 min-h-[44px] rounded-full bg-white border border-[#D8CEB4] text-sm font-bold uppercase tracking-wider text-[#0E2D1F] hover:bg-[#EFE9DA] transition-colors inline-flex items-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
             Go Back

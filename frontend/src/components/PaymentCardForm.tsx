@@ -71,9 +71,9 @@ export const PaymentCardForm: React.FC<PaymentCardFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="rounded-xl bg-[#FAF7F0] border border-[#E6DEC8] p-3 text-[11px] text-[#5C5B52] space-y-1">
-        <div className="flex items-center gap-1.5 font-semibold text-[#103222]">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#9A7B2C]" />
+      <div className="rounded-xl bg-[#FAF7F0] border border-[#E4DCC6] p-3.5 text-xs sm:text-[13px] text-[#4C534B] space-y-1.5">
+        <div className="flex items-center gap-2 font-semibold text-[#0E2D1F]">
+          <ShieldCheck className="w-4 h-4 text-[#745815]" />
           <span>Simulated Payment Gateway (Demo Only — Never Enter Real Card Numbers)</span>
         </div>
         <div className="font-mono-num leading-relaxed">
@@ -82,13 +82,13 @@ export const PaymentCardForm: React.FC<PaymentCardFormProps> = ({
       </div>
 
       {displayError && (
-        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-900">
+        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-medium text-rose-900">
           {displayError}
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-semibold text-[#3C463E] mb-1">Cardholder Name *</label>
+        <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Cardholder Name *</label>
         <input
           type="text"
           value={cardholderName}
@@ -98,21 +98,21 @@ export const PaymentCardForm: React.FC<PaymentCardFormProps> = ({
           }}
           placeholder="ALEXANDER CHEN"
           maxLength={100}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED4BA] bg-white text-sm"
+          className="w-full px-4 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] bg-white text-[15px]"
           required
           disabled={busy || disabled}
         />
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="block text-xs font-semibold text-[#3C463E]">Card Number *</label>
-          <span className="font-mono-num text-[11px] font-bold text-[#9A7B2C] px-2 py-0.5 rounded bg-[#FBF5E6] border border-[#DEC98A]">
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="block text-sm font-semibold text-[#2E3830]">Card Number *</label>
+          <span className="font-mono-num text-xs font-bold text-[#745815] px-2.5 py-0.5 rounded bg-[#FEF3C7] border border-[#E5C068]">
             {brand}
           </span>
         </div>
         <div className="relative">
-          <CreditCard className="w-4 h-4 text-[#9A7B2C] absolute left-3 top-3" />
+          <CreditCard className="w-4 h-4 text-[#745815] absolute left-3.5 top-3.5" />
           <input
             type="text"
             inputMode="numeric"
@@ -124,16 +124,16 @@ export const PaymentCardForm: React.FC<PaymentCardFormProps> = ({
             }}
             placeholder="4242 4242 4242 4242"
             maxLength={23}
-            className="font-mono-num w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#DED4BA] bg-white text-sm"
+            className="font-mono-num w-full pl-10 pr-3.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] bg-white text-[15px]"
             required
             disabled={busy || disabled}
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3.5">
         <div>
-          <label className="block text-xs font-semibold text-[#3C463E] mb-1">Expiry (MM/YY) *</label>
+          <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Expiry (MM/YY) *</label>
           <input
             type="text"
             inputMode="numeric"
@@ -145,13 +145,13 @@ export const PaymentCardForm: React.FC<PaymentCardFormProps> = ({
             }}
             placeholder="12/29"
             maxLength={5}
-            className="font-mono-num w-full px-3.5 py-2.5 rounded-xl border border-[#DED4BA] bg-white text-sm"
+            className="font-mono-num w-full px-4 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] bg-white text-[15px]"
             required
             disabled={busy || disabled}
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[#3C463E] mb-1">
+          <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">
             CVV ({brand === 'Amex' ? '4' : '3'} digits) *
           </label>
           <input
@@ -165,7 +165,7 @@ export const PaymentCardForm: React.FC<PaymentCardFormProps> = ({
             }}
             placeholder={brand === 'Amex' ? '1234' : '123'}
             maxLength={brand === 'Amex' ? 4 : 3}
-            className="font-mono-num w-full px-3.5 py-2.5 rounded-xl border border-[#DED4BA] bg-white text-sm"
+            className="font-mono-num w-full px-4 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] bg-white text-[15px]"
             required
             disabled={busy || disabled}
           />
@@ -175,9 +175,9 @@ export const PaymentCardForm: React.FC<PaymentCardFormProps> = ({
       <button
         type="submit"
         disabled={busy || disabled}
-        className="w-full py-3 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+        className="w-full py-3 min-h-[46px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
       >
-        <Lock className="w-3.5 h-3.5" />
+        <Lock className="w-4 h-4" />
         {busy ? 'Processing Payment...' : submitLabel || `Pay ${formatCurrency(amount)} Now`}
       </button>
     </form>
