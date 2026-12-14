@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
+import { toast } from 'sonner';
 import { AdminSidebar } from '../../components/AdminSidebar';
 import { StatusBadge } from '../../components/StatusBadge';
+import { Skeleton } from '../../components/ui/skeleton';
 import { adminApi } from '../../services/adminApi';
 import { flightApi } from '../../services/flightApi';
 import { AdminUser, ReferenceData, ReservationDetail, ScheduleAdmin, SeatTier } from '../../types';
@@ -22,15 +24,19 @@ export const AdminBookingManagementPage: React.FC = () => {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadReservations = async () => {
+    setLoading(true);
     try {
       const list = await adminApi.getReservations(search, statusFilter);
       setReservations(list);
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -76,12 +82,14 @@ export const AdminBookingManagementPage: React.FC = () => {
         returnInventoryIds: [],
         passengers: [{ passengerTypeId: adultTypeId, quantity: adultQty }],
       });
-      setNotice(
-        `Reservation created for ${created.customerName} (${created.confirmationNumber || created.blockingNumber}).`
-      );
+      const msg = `Reservation created for ${created.customerName} (${created.confirmationNumber || created.blockingNumber}).`;
+      setNotice(msg);
+      toast.success(msg);
       await loadReservations();
     } catch (err) {
-      setError((err as Error).message);
+      const msg = (err as Error).message;
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -89,22 +97,21 @@ export const AdminBookingManagementPage: React.FC = () => {
     <div className="min-h-[calc(100vh-180px)]">
       <section className="jetly-poster-band">
         <div className="jetly-page-container">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#9c7e32]">Clerk &amp; Admin Desk</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#123524]">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Clerk &amp; Admin Desk</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#103222]">
             Admin Booking &amp; Ticket Management
           </h1>
         </div>
       </section>
 
       <div className="jetly-page-container py-6 space-y-5">
-
         {notice && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-900">
             {notice}
           </div>
         )}
         {error && (
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800">
+          <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-900">
             {error}
           </div>
         )}
@@ -112,16 +119,16 @@ export const AdminBookingManagementPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row gap-6">
           <AdminSidebar />
 
-          <div className="flex-1 space-y-6">
-            <form onSubmit={handleBookForUser} className="jetly-card rounded-2xl p-6 space-y-4">
-              <h2 className="font-display text-xl font-bold text-[#123524]">Book Ticket for User</h2>
+          <div className="flex-1 space-y-6 min-w-0">
+            <form onSubmit={handleBookForUser} className="jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
+              <h2 className="font-display text-xl font-bold text-[#103222]">Book Ticket for User</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                 <div>
                   <label className="block text-xs font-semibold mb-1">Select User</label>
                   <select
                     value={selectedCustomerId}
                     onChange={(e) => setSelectedCustomerId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ded5c1] text-xs bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DED4BA] text-xs bg-white"
                   >
                     {customers.map((c) => (
                       <option key={c.userId} value={c.userId}>
@@ -136,7 +143,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                   <select
                     value={selectedScheduleId}
                     onChange={(e) => setSelectedScheduleId(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ded5c1] text-xs bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DED4BA] text-xs bg-white"
                   >
                     {schedules.map((s) => (
                       <option key={s.scheduleId} value={s.scheduleId}>
@@ -151,7 +158,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                   <select
                     value={selectedInventoryId}
                     onChange={(e) => setSelectedInventoryId(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ded5c1] text-xs bg-white"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DED4BA] text-xs bg-white"
                   >
                     {tiers.map((t) => (
                       <option key={t.inventoryId} value={t.inventoryId}>
@@ -170,12 +177,12 @@ export const AdminBookingManagementPage: React.FC = () => {
                       max={9}
                       value={adultQty}
                       onChange={(e) => setAdultQty(Number(e.target.value))}
-                      className="w-14 px-2 py-2 rounded-xl border border-[#ded5c1] text-xs"
+                      className="font-mono-num w-14 px-2 py-2 rounded-xl border border-[#DED4BA] text-xs"
                     />
                     <select
                       value={bookAction}
                       onChange={(e) => setBookAction(e.target.value as 'Buy' | 'Block')}
-                      className="flex-1 px-2 py-2 rounded-xl border border-[#ded5c1] text-xs bg-white"
+                      className="flex-1 px-2 py-2 rounded-xl border border-[#DED4BA] text-xs bg-white"
                     >
                       <option value="Buy">Buy</option>
                       <option value="Block">Block</option>
@@ -195,9 +202,9 @@ export const AdminBookingManagementPage: React.FC = () => {
               </div>
             </form>
 
-            <div className="jetly-card rounded-2xl p-6 space-y-4">
+            <div className="jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-xl font-bold text-[#123524]">User Ticket Reservations</h2>
+                <h2 className="font-display text-xl font-bold text-[#103222]">User Ticket Reservations</h2>
                 <div className="flex flex-wrap gap-2">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-[#757268] absolute left-3 top-2.5" />
@@ -206,13 +213,13 @@ export const AdminBookingManagementPage: React.FC = () => {
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Search Booking ID or Passenger"
-                      className="pl-8 pr-3 py-1.5 rounded-xl border border-[#ded5c1] text-xs"
+                      className="pl-8 pr-3 py-1.5 rounded-xl border border-[#DED4BA] text-xs"
                     />
                   </div>
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-[#ded5c1] text-xs bg-white"
+                    className="px-3 py-1.5 rounded-xl border border-[#DED4BA] text-xs bg-white"
                   >
                     <option value="">All Statuses</option>
                     <option value="Confirmed">Confirmed</option>
@@ -222,77 +229,102 @@ export const AdminBookingManagementPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#ece5d5] text-[#6d6a61] uppercase">
-                      <th className="py-2 pr-3">Booking Code</th>
-                      <th className="py-2 pr-3">Passenger</th>
-                      <th className="py-2 pr-3">Flight &amp; Route</th>
-                      <th className="py-2 pr-3">Date &amp; Class</th>
-                      <th className="py-2 pr-3">Total</th>
-                      <th className="py-2 pr-3">Status</th>
-                      <th className="py-2 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#f2ecdf]">
-                    {reservations.map((r) => {
-                      const code = r.confirmationNumber || r.blockingNumber || r.cancellationNumber || `#${r.reservationId}`;
-                      const first = r.legs[0];
-                      const last = r.legs[r.legs.length - 1];
-                      return (
-                        <tr key={r.reservationId}>
-                          <td className="py-3 pr-3 font-bold text-[#123524]">{code}</td>
-                          <td className="py-3 pr-3">
-                            <div className="font-semibold">{r.customerName}</div>
-                            <div className="text-[11px] text-[#757268]">{r.userId}</div>
-                          </td>
-                          <td className="py-3 pr-3">
-                            {first ? `${r.legs.map((l) => l.flightNumber).join('+')} (${first.originCity.split(' (')[0]} → ${last.destinationCity.split(' (')[0]})` : '-'}
-                          </td>
-                          <td className="py-3 pr-3">
-                            {first ? `${formatDateOnly(first.flightDate)} • ${first.cabinClassName}` : '-'}
-                          </td>
-                          <td className="py-3 pr-3 font-bold text-[#9c7e32]">{formatCurrency(r.totalAmount)}</td>
-                          <td className="py-3 pr-3">
-                            <StatusBadge status={r.status} />
-                          </td>
-                          <td className="py-3 text-right space-x-2">
-                            {r.status === 'Blocked' && r.blockingNumber && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  adminApi
-                                    .confirmReservation(r.blockingNumber!)
-                                    .then(loadReservations)
-                                    .catch((err) => setError((err as Error).message))
-                                }
-                                className="text-emerald-700 font-bold hover:underline"
-                              >
-                                Confirm
-                              </button>
-                            )}
-                            {r.status !== 'Cancelled' && (r.confirmationNumber || r.blockingNumber) && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  adminApi
-                                    .cancelReservation((r.confirmationNumber || r.blockingNumber)!)
-                                    .then(loadReservations)
-                                    .catch((err) => setError((err as Error).message))
-                                }
-                                className="text-rose-700 font-bold hover:underline"
-                              >
-                                Cancel
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              {loading ? (
+                <div className="space-y-2.5">
+                  <Skeleton className="h-12 w-full rounded-xl bg-[#E6DEC8]/60" />
+                  <Skeleton className="h-12 w-full rounded-xl bg-[#E6DEC8]/60" />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs min-w-[700px]">
+                    <thead>
+                      <tr className="border-b border-[#E6DEC8] text-[#5C5B52] uppercase">
+                        <th className="py-2 pr-3">Booking Code</th>
+                        <th className="py-2 pr-3">Passenger</th>
+                        <th className="py-2 pr-3">Flight &amp; Route</th>
+                        <th className="py-2 pr-3">Date &amp; Class</th>
+                        <th className="py-2 pr-3">Total</th>
+                        <th className="py-2 pr-3">Status</th>
+                        <th className="py-2 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F0EAD9]">
+                      {reservations.map((r) => {
+                        const code = r.confirmationNumber || r.blockingNumber || r.cancellationNumber || `#${r.reservationId}`;
+                        const first = r.legs[0];
+                        const last = r.legs[r.legs.length - 1];
+                        return (
+                          <tr key={r.reservationId}>
+                            <td className="py-3 pr-3 font-mono-num font-bold text-[#103222]">{code}</td>
+                            <td className="py-3 pr-3">
+                              <div className="font-semibold">{r.customerName}</div>
+                              <div className="font-mono-num text-[11px] text-[#5C5B52]">{r.userId}</div>
+                            </td>
+                            <td className="py-3 pr-3">
+                              {first
+                                ? `${r.legs.map((l) => l.flightNumber).join('+')} (${first.originCity.split(' (')[0]} -> ${last.destinationCity.split(' (')[0]})`
+                                : '-'}
+                            </td>
+                            <td className="py-3 pr-3 font-mono-num">
+                              {first ? `${formatDateOnly(first.flightDate)} • ${first.cabinClassName}` : '-'}
+                            </td>
+                            <td className="py-3 pr-3 font-mono-num font-bold text-[#9A7B2C]">
+                              {formatCurrency(r.totalAmount)}
+                            </td>
+                            <td className="py-3 pr-3">
+                              <StatusBadge status={r.status} />
+                            </td>
+                            <td className="py-3 text-right space-x-2 whitespace-nowrap">
+                              {r.status === 'Blocked' && r.blockingNumber && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    adminApi
+                                      .confirmReservation(r.blockingNumber!)
+                                      .then(() => {
+                                        toast.success(`Confirmed ${r.blockingNumber}`);
+                                        return loadReservations();
+                                      })
+                                      .catch((err) => {
+                                        const msg = (err as Error).message;
+                                        setError(msg);
+                                        toast.error(msg);
+                                      })
+                                  }
+                                  className="text-emerald-800 font-bold hover:underline"
+                                >
+                                  Confirm
+                                </button>
+                              )}
+                              {r.status !== 'Cancelled' && (r.confirmationNumber || r.blockingNumber) && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    adminApi
+                                      .cancelReservation((r.confirmationNumber || r.blockingNumber)!)
+                                      .then(() => {
+                                        toast.success('Reservation cancelled');
+                                        return loadReservations();
+                                      })
+                                      .catch((err) => {
+                                        const msg = (err as Error).message;
+                                        setError(msg);
+                                        toast.error(msg);
+                                      })
+                                  }
+                                  className="text-rose-700 font-bold hover:underline"
+                                >
+                                  Cancel
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </div>
