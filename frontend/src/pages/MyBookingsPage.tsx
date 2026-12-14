@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, CheckCircle2, CreditCard, RefreshCw, Search } from 'lucide-react';
+import { Calendar, CheckCircle2, CreditCard, RefreshCw, Search, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
 import { AccountSidebar } from '../components/AccountSidebar';
 import { CancellationPolicyTable } from '../components/CancellationPolicyTable';
 import { DelayAlertBanner } from '../components/DelayAlertBanner';
+import { ETicketModal } from '../components/ETicketModal';
+import { HoldCountdown } from '../components/HoldCountdown';
+import { PaymentCardForm } from '../components/PaymentCardForm';
 import { StatusBadge } from '../components/StatusBadge';
 import {
   Dialog,
@@ -23,16 +26,19 @@ import {
   CancelPreview,
   City,
   ItineraryOption,
+  PaymentCardInput,
+  ReferenceData,
   ReservationDetail,
 } from '../types';
 import { formatCurrency, formatDateOnly, formatDateTime, formatDuration, formatTimeOnly } from '../utils/formatters';
 
 export const MyBookingsPage: React.FC = () => {
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const [reservations, setReservations] = useState<ReservationDetail[]>([]);
+  const [refData, setRefData] = useState<ReferenceData | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [lookupCode, setLookupCode] = useState(() => searchParams.get('code') || '');
   const [lookedUp, setLookedUp] = useState<ReservationDetail | null>(null);
@@ -41,9 +47,11 @@ export const MyBookingsPage: React.FC = () => {
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [confirmTarget, setConfirmTarget] = useState<ReservationDetail | null>(null);
-  const [confirmCard, setConfirmCard] = useState('');
+  const [payTarget, setPayTarget] = useState<ReservationDetail | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
+  const [eTicketTarget, setETicketTarget] = useState<ReservationDetail | null>(null);
   const [cancelPreview, setCancelPreview] = useState<CancelPreview | null>(null);
 
   const [rescheduleTarget, setRescheduleTarget] = useState<ReservationDetail | null>(null);
@@ -53,7 +61,8 @@ export const MyBookingsPage: React.FC = () => {
   const [returnSearchOptions, setReturnSearchOptions] = useState<ItineraryOption[]>([]);
   const [chosenNewOnward, setChosenNewOnward] = useState<ItineraryOption | null>(null);
   const [chosenNewReturn, setChosenNewReturn] = useState<ItineraryOption | null>(null);
-  const [rescheduleCard, setRescheduleCard] = useState('');
+  const [reschedBusy, setReschedBusy] = useState(false);
+  const [reschedError, setReschedError] = useState<string | null>(null);
   const [cities, setCities] = useState<City[]>([]);
 
   const loadBookings = async () => {
@@ -74,6 +83,7 @@ export const MyBookingsPage: React.FC = () => {
 
   useEffect(() => {
     flightApi.getCities().then(setCities).catch(() => {});
+    flightApi.getReferenceData().then(setRefData).catch(() => {});
     const initialCode = searchParams.get('code');
     if (initialCode) {
       handleLookupCode(initialCode, true);
@@ -105,22 +115,31 @@ export const MyBookingsPage: React.FC = () => {
     }
   };
 
-  const handleConfirmSubmit = async () => {
-    if (!confirmTarget?.blockingNumber) return;
-    setError(null);
+  const handlePayHoldSubmit = async (payment: PaymentCardInput, idempotencyKey: string) => {
+    if (!payTarget?.blockingNumber) return;
+    setPayError(null);
+    setPayBusy(true);
     try {
-      const updated = await reservationApi.confirmTicket(confirmTarget.blockingNumber, confirmCard);
-      setConfirmTarget(null);
-      setConfirmCard('');
-      const msg = `Ticket confirmed! Confirmation Number: ${updated.confirmationNumber}. Added ${updated.skyMilesChanged || 0} SkyMiles.`;
+      const updated = await reservationApi.payTicket({
+        reservationCode: payTarget.blockingNumber,
+        idempotencyKey,
+        payment,
+      });
+      setPayTarget(null);
+      const msg = `Payment succeeded! Ticket ${updated.ticketNumber} (${updated.confirmationNumber}) issued. +${updated.skyMilesChanged || 0} SkyMiles.`;
       setBannerMsg(msg);
       toast.success(msg);
       await loadBookings();
       await refreshUser();
+      setETicketTarget(updated);
     } catch (err) {
       const msg = (err as Error).message;
-      setError(msg);
+      setPayError(msg);
       toast.error(msg);
+      await loadBookings();
+      throw err;
+    } finally {
+      setPayBusy(false);
     }
   };
 
@@ -166,6 +185,7 @@ export const MyBookingsPage: React.FC = () => {
     setReturnSearchOptions([]);
     setChosenNewOnward(null);
     setChosenNewReturn(null);
+    setReschedError(null);
     const firstOnward = r.legs.find((l) => l.direction === 'Onward');
     const firstReturn = r.legs.find((l) => l.direction === 'Return');
     setNewDepartureDate(firstOnward?.flightDate || '');
@@ -174,9 +194,9 @@ export const MyBookingsPage: React.FC = () => {
 
   const searchRescheduleFlights = async () => {
     if (!rescheduleTarget) return;
-    setError(null);
+    setReschedError(null);
     try {
-      const refData = await flightApi.getReferenceData();
+      const rd = refData || (await flightApi.getReferenceData());
       const onwardLegs = rescheduleTarget.legs.filter((l) => l.direction === 'Onward');
       const firstLeg = onwardLegs[0];
       const lastLeg = onwardLegs[onwardLegs.length - 1];
@@ -185,16 +205,16 @@ export const MyBookingsPage: React.FC = () => {
       const originMatch = cities.find((c) => c.cityName === originCityName);
       const destMatch = cities.find((c) => c.cityName === destCityName);
       if (!originMatch || !destMatch) {
-        setError('Unable to match origin/destination cities for rescheduling.');
+        setReschedError('Unable to match origin/destination cities for rescheduling.');
         return;
       }
 
       const cabinId =
-        refData.cabinClasses.find((c) => c.code === firstLeg.cabinClassCode)?.cabinClassId ||
-        refData.cabinClasses[0].cabinClassId;
+        rd.cabinClasses.find((c) => c.code === firstLeg.cabinClassCode)?.cabinClassId ||
+        rd.cabinClasses[0].cabinClassId;
       const smokingId =
-        refData.smokingOptions.find((s) => s.code === firstLeg.smokingOptionCode)?.smokingOptionId ||
-        refData.smokingOptions[0].smokingOptionId;
+        rd.smokingOptions.find((s) => s.code === firstLeg.smokingOptionCode)?.smokingOptionId ||
+        rd.smokingOptions[0].smokingOptionId;
 
       const res = await flightApi.searchFlights({
         originCityId: originMatch.cityId,
@@ -217,39 +237,63 @@ export const MyBookingsPage: React.FC = () => {
       }
     } catch (err) {
       const msg = (err as Error).message;
-      setError(msg);
+      setReschedError(msg);
       toast.error(msg);
     }
   };
 
-  const handleConfirmReschedule = async () => {
+  const taxRatePercent = Number(
+    refData?.airlinePolicies.find((p) => p.policyKey === 'TaxRatePercent')?.policyValue || '10'
+  );
+  const rescheduleFee = Number(
+    refData?.airlinePolicies.find((p) => p.policyKey === 'RescheduleFee')?.policyValue || '25'
+  );
+
+  const computedRescheduleGrandTotal = (() => {
+    if (!rescheduleTarget || !chosenNewOnward) return 0;
+    const baseSum = chosenNewOnward.totalFare + (chosenNewReturn?.totalFare || 0);
+    const discounted = baseSum * (1 - (rescheduleTarget.promotionDiscountPercent || 0) / 100);
+    const withTax = Math.round(discounted * (1 + taxRatePercent / 100) * 100) / 100;
+    return Math.round((withTax + rescheduleFee) * 100) / 100;
+  })();
+
+  const computedRescheduleDiff = rescheduleTarget && chosenNewOnward
+    ? Math.round((computedRescheduleGrandTotal - rescheduleTarget.totalAmount) * 100) / 100
+    : 0;
+
+  const submitReschedule = async (payment?: PaymentCardInput, idempotencyKey?: string) => {
     if (!rescheduleTarget?.confirmationNumber || !chosenNewOnward) return;
     if (rescheduleTarget.tripType === 'RoundTrip' && !chosenNewReturn) return;
-    setError(null);
+    setReschedError(null);
+    setReschedBusy(true);
     try {
       const updated = await reservationApi.rescheduleTicket({
         confirmationNumber: rescheduleTarget.confirmationNumber,
         newOnwardInventoryIds: chosenNewOnward.legs.map((l) => l.inventoryId),
         newReturnInventoryIds: chosenNewReturn ? chosenNewReturn.legs.map((l) => l.inventoryId) : [],
-        cardNumber: rescheduleCard || undefined,
+        idempotencyKey,
+        payment: payment || null,
       });
       setRescheduleTarget(null);
       const diff = updated.priceDifferencePaidOrRefunded || 0;
       const diffMsg =
         diff > 0
-          ? ` Charged ${formatCurrency(diff)} fare difference.`
+          ? ` Charged ${formatCurrency(diff)} fare & change difference.`
           : diff < 0
-          ? ` Refunded ${formatCurrency(Math.abs(diff))} fare difference.`
+          ? ` Refunded ${formatCurrency(Math.abs(diff))} difference.`
           : '';
-      const msg = `Rescheduled successfully! New Confirmation: ${updated.confirmationNumber}.${diffMsg}`;
+      const msg = `Rescheduled! New Confirmation: ${updated.confirmationNumber}, Ticket: ${updated.ticketNumber}.${diffMsg}`;
       setBannerMsg(msg);
       toast.success(msg);
       await loadBookings();
       await refreshUser();
     } catch (err) {
       const msg = (err as Error).message;
-      setError(msg);
+      setReschedError(msg);
       toast.error(msg);
+      if (payment) throw err;
+    } finally {
+      setReschedBusy(false);
     }
   };
 
@@ -257,7 +301,7 @@ export const MyBookingsPage: React.FC = () => {
     const delayedLeg = r.legs.find((l) => l.hasLastMinuteChange || l.flightStatus === 'Delayed');
     return (
       <div key={r.reservationId} className="jetly-card rounded-2xl p-5 sm:p-6 space-y-4">
-        {r.hasAnyLastMinuteChange && (
+        {r.hasAnyLastMinuteChange && r.status !== 'Expired' && r.status !== 'Cancelled' && (
           <DelayAlertBanner
             compact
             flightNumber={delayedLeg?.flightNumber}
@@ -274,22 +318,41 @@ export const MyBookingsPage: React.FC = () => {
           />
         )}
 
+        {r.status === 'Blocked' && (
+          <div className="rounded-xl bg-[#FBF5E6] border border-[#DEC98A] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E5415]">
+            <div>
+              <strong>Not Ticketed — Awaiting Payment:</strong>{' '}
+              Complete card payment before expiry to issue your e-ticket and earn SkyMiles.
+            </div>
+            <HoldCountdown
+              expiresAtUtc={r.holdExpiresAtUtc}
+              confirmByDate={r.confirmByDate}
+              onExpired={loadBookings}
+            />
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
+              {r.ticketNumber && (
+                <span className="font-mono-num text-sm font-bold text-[#103222] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  Ticket: {r.ticketNumber}
+                </span>
+              )}
               {r.confirmationNumber && (
                 <span className="font-mono-num text-sm font-bold text-[#103222]">
-                  Confirmation: {r.confirmationNumber}
+                  PNR: {r.confirmationNumber}
                 </span>
               )}
               {r.blockingNumber && (
                 <span className="font-mono-num text-sm font-bold text-[#9A7B2C]">
-                  Blocking: {r.blockingNumber}
+                  Hold: {r.blockingNumber}
                 </span>
               )}
               {r.cancellationNumber && (
                 <span className="font-mono-num text-sm font-bold text-rose-800">
-                  Cancellation: {r.cancellationNumber}
+                  Ref: {r.cancellationNumber}
                 </span>
               )}
               <StatusBadge status={r.status} />
@@ -298,7 +361,7 @@ export const MyBookingsPage: React.FC = () => {
               {r.tripType} &bull; Booked <span className="font-mono-num">{formatDateTime(r.bookingDate)}</span>
               {r.status === 'Blocked' && r.confirmByDate && (
                 <span className="ml-2 font-bold text-[#7F631F] font-mono-num">
-                  &bull; Confirm before {formatDateOnly(r.confirmByDate)}
+                  &bull; Deadline {formatDateOnly(r.confirmByDate)}
                 </span>
               )}
             </p>
@@ -357,6 +420,22 @@ export const MyBookingsPage: React.FC = () => {
           ))}
         </div>
 
+        {r.payments.length > 0 && (
+          <div className="rounded-xl bg-[#FAF7F0]/80 border border-[#E6DEC8] px-3.5 py-2.5 text-[11px] space-y-1">
+            <div className="font-bold text-[#103222] uppercase tracking-wider">Payment Ledger</div>
+            {r.payments.map((p) => (
+              <div key={p.paymentId} className="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[#3C463E]">
+                <span>
+                  {p.paymentType} &bull; {p.cardBrand || 'Card'} •••• {p.cardLast4} &bull;{' '}
+                  <strong className={p.status === 'Failed' ? 'text-rose-800' : 'text-emerald-800'}>{p.status}</strong>
+                  {p.failureReason ? ` (${p.failureReason})` : ''}
+                </span>
+                <strong>{formatCurrency(p.amount)}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <div className="text-xs text-[#5C5B52]">
             Passengers: {r.passengers.map((p) => `${p.quantity}x ${p.name}`).join(', ')}
@@ -367,10 +446,14 @@ export const MyBookingsPage: React.FC = () => {
               <>
                 <button
                   type="button"
-                  onClick={() => setConfirmTarget(r)}
-                  className="px-4 py-2 rounded-full jetly-gold-btn text-xs font-bold"
+                  onClick={() => {
+                    setPayError(null);
+                    setPayTarget(r);
+                  }}
+                  className="px-4 py-2 rounded-full jetly-gold-btn text-xs font-bold inline-flex items-center gap-1.5"
                 >
-                  Confirm &amp; Pay
+                  <CreditCard className="w-3.5 h-3.5" />
+                  Pay Now
                 </button>
                 <button
                   type="button"
@@ -383,6 +466,16 @@ export const MyBookingsPage: React.FC = () => {
             )}
             {r.status === 'Confirmed' && (
               <>
+                {r.ticketNumber && (
+                  <button
+                    type="button"
+                    onClick={() => setETicketTarget(r)}
+                    className="px-4 py-2 rounded-full jetly-gold-btn text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Ticket className="w-3.5 h-3.5" />
+                    View E-Ticket
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => openRescheduleModal(r)}
@@ -424,7 +517,7 @@ export const MyBookingsPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-[220px]">
                   <label className="block text-xs font-semibold text-[#3C463E] mb-1">
-                    Check Ticket Status by Blocking or Confirmation Number
+                    Check Ticket Status by Hold or Confirmation Number
                   </label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -478,7 +571,8 @@ export const MyBookingsPage: React.FC = () => {
               {[
                 { key: '', label: 'All Bookings' },
                 { key: 'Confirmed', label: 'Confirmed' },
-                { key: 'Blocked', label: 'Reserved (On Hold)' },
+                { key: 'Blocked', label: 'Held (Unpaid)' },
+                { key: 'Expired', label: 'Expired' },
                 { key: 'Cancelled', label: 'Cancelled' },
               ].map((t) => (
                 <button
@@ -512,46 +606,37 @@ export const MyBookingsPage: React.FC = () => {
         </div>
       </div>
 
-      <Dialog open={Boolean(confirmTarget)} onOpenChange={(open) => !open && setConfirmTarget(null)}>
-        <DialogContent className="bg-white border-[#E6DEC8] rounded-3xl sm:max-w-md">
+      <Dialog open={Boolean(payTarget)} onOpenChange={(open) => !open && setPayTarget(null)}>
+        <DialogContent className="bg-white border-[#E6DEC8] rounded-3xl sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl font-bold text-[#103222]">
-              Confirm Blocked Ticket
+              Pay &amp; Issue E-Ticket
             </DialogTitle>
-            <DialogDescription className="text-sm text-[#5C5B52]">
-              Confirming blocking <strong className="font-mono-num text-[#103222]">{confirmTarget?.blockingNumber}</strong> will charge{' '}
-              <strong className="font-mono-num text-[#103222]">{confirmTarget ? formatCurrency(confirmTarget.totalAmount) : ''}</strong> to your credit card and award SkyMiles.
+            <DialogDescription className="text-xs text-[#5C5B52]">
+              Hold <strong className="font-mono-num text-[#103222]">{payTarget?.blockingNumber}</strong> &bull; Total{' '}
+              <strong className="font-mono-num text-[#9A7B2C]">{payTarget ? formatCurrency(payTarget.totalAmount) : ''}</strong>
             </DialogDescription>
           </DialogHeader>
-          <div>
-            <label className="block text-xs font-semibold text-[#3C463E] mb-1">
-              <CreditCard className="w-3.5 h-3.5 inline mr-1 text-[#9A7B2C]" />
-              Card Number (optional — defaults to Preferred Card)
-            </label>
-            <input
-              type="text"
-              value={confirmCard}
-              onChange={(e) => setConfirmCard(e.target.value)}
-              placeholder="Leave blank to use saved card"
-              className="font-mono-num w-full px-3.5 py-2.5 rounded-xl border border-[#DED4BA] text-sm"
-            />
-          </div>
-          <DialogFooter className="gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmTarget(null)}
-              className="px-4 py-2 rounded-full border border-[#DED4BA] text-xs font-bold text-[#103222]"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmSubmit}
-              className="px-5 py-2 rounded-full jetly-gold-btn text-xs font-bold"
-            >
-              Confirm &amp; Pay
-            </button>
-          </DialogFooter>
+
+          {payTarget && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF7F0] border border-[#E6DEC8] p-3 text-xs">
+                <span className="font-semibold text-[#103222]">Hold Deadline</span>
+                <HoldCountdown
+                  expiresAtUtc={payTarget.holdExpiresAtUtc}
+                  confirmByDate={payTarget.confirmByDate}
+                />
+              </div>
+
+              <PaymentCardForm
+                amount={payTarget.totalAmount}
+                busy={payBusy}
+                serverError={payError}
+                defaultCardholderName={user ? `${user.firstName} ${user.lastName}` : ''}
+                onSubmit={handlePayHoldSubmit}
+              />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -589,7 +674,7 @@ export const MyBookingsPage: React.FC = () => {
                     </div>
                   </>
                 ) : (
-                  <div>This is a free Blocked hold. Cancelling releases the held seats with no charge or refund.</div>
+                  <div>This is an unpaid hold. Cancelling releases the held seats with no charge or refund.</div>
                 )}
               </div>
               {cancelPreview.reservation.status === 'Confirmed' && (
@@ -630,6 +715,12 @@ export const MyBookingsPage: React.FC = () => {
 
           {rescheduleTarget && (
             <div className="space-y-4">
+              {reschedError && (
+                <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-900">
+                  {reschedError}
+                </div>
+              )}
+
               <div className="grid sm:grid-cols-3 gap-3 items-end">
                 <div>
                   <label className="block text-xs font-semibold text-[#3C463E] mb-1">New Onward Date</label>
@@ -737,26 +828,36 @@ export const MyBookingsPage: React.FC = () => {
 
               {chosenNewOnward && (rescheduleTarget.tripType === 'OneWay' || chosenNewReturn) && (
                 <div className="rounded-xl bg-[#FAF7F0] border border-[#E6DEC8] p-4 space-y-3">
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between text-xs text-[#5C5B52]">
                     <span>Current Paid Total:</span>
-                    <strong className="font-mono-num">{formatCurrency(rescheduleTarget.totalAmount)}</strong>
+                    <strong className="font-mono-num text-[#103222]">{formatCurrency(rescheduleTarget.totalAmount)}</strong>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span>New Itinerary Base Total:</span>
-                    <strong className="font-mono-num">
-                      {formatCurrency(
-                        (chosenNewOnward.totalFare + (chosenNewReturn?.totalFare || 0)) *
-                          (1 - (rescheduleTarget.promotionDiscountPercent || 0) / 100)
-                      )}
-                    </strong>
+                  <div className="flex justify-between text-xs text-[#5C5B52]">
+                    <span>New Fare + Tax ({taxRatePercent}%) + Change Fee ({formatCurrency(rescheduleFee)}):</span>
+                    <strong className="font-mono-num text-[#103222]">{formatCurrency(computedRescheduleGrandTotal)}</strong>
                   </div>
-                  <input
-                    type="text"
-                    value={rescheduleCard}
-                    onChange={(e) => setRescheduleCard(e.target.value)}
-                    placeholder="Optional card number for difference (defaults to Preferred Card)"
-                    className="font-mono-num w-full px-3.5 py-2 rounded-xl border border-[#DED4BA] bg-white text-sm"
-                  />
+                  <div className="flex justify-between text-sm font-bold pt-2 border-t border-[#E6DEC8]">
+                    <span>{computedRescheduleDiff > 0 ? 'Additional Amount Due:' : 'Fare Difference / Refund:'}</span>
+                    <span className={`font-mono-num ${computedRescheduleDiff > 0 ? 'text-[#9A7B2C]' : 'text-emerald-800'}`}>
+                      {computedRescheduleDiff > 0
+                        ? formatCurrency(computedRescheduleDiff)
+                        : computedRescheduleDiff < 0
+                        ? `Refund ${formatCurrency(Math.abs(computedRescheduleDiff))}`
+                        : '$0.00'}
+                    </span>
+                  </div>
+
+                  {computedRescheduleDiff > 0 && (
+                    <div className="pt-2 border-t border-[#E6DEC8]">
+                      <PaymentCardForm
+                        amount={computedRescheduleDiff}
+                        busy={reschedBusy}
+                        submitLabel={`Pay ${formatCurrency(computedRescheduleDiff)} and Reschedule`}
+                        defaultCardholderName={user ? `${user.firstName} ${user.lastName}` : ''}
+                        onSubmit={(payment, key) => submitReschedule(payment, key)}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -770,17 +871,21 @@ export const MyBookingsPage: React.FC = () => {
             >
               Cancel
             </button>
-            <button
-              type="button"
-              disabled={!chosenNewOnward || (rescheduleTarget?.tripType === 'RoundTrip' && !chosenNewReturn)}
-              onClick={handleConfirmReschedule}
-              className="px-5 py-2 rounded-full jetly-gold-btn text-xs font-bold"
-            >
-              Confirm Reschedule
-            </button>
+            {!(chosenNewOnward && (rescheduleTarget?.tripType === 'OneWay' || chosenNewReturn) && computedRescheduleDiff > 0) && (
+              <button
+                type="button"
+                disabled={reschedBusy || !chosenNewOnward || (rescheduleTarget?.tripType === 'RoundTrip' && !chosenNewReturn)}
+                onClick={() => submitReschedule()}
+                className="px-5 py-2 rounded-full jetly-gold-btn text-xs font-bold"
+              >
+                {reschedBusy ? 'Processing...' : 'Confirm Reschedule'}
+              </button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ETicketModal reservation={eTicketTarget} onClose={() => setETicketTarget(null)} />
     </div>
   );
 };

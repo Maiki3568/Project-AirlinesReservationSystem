@@ -2,11 +2,21 @@ import axios from 'axios';
 
 export class ApiError extends Error {
   status?: number;
+  failureReason?: string;
+  reservationCode?: string;
+  reservationStatus?: string;
 
-  constructor(message: string, status?: number) {
+  constructor(
+    message: string,
+    status?: number,
+    extra?: { failureReason?: string; reservationCode?: string; reservationStatus?: string }
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.failureReason = extra?.failureReason;
+    this.reservationCode = extra?.reservationCode;
+    this.reservationStatus = extra?.reservationStatus;
   }
 }
 
@@ -29,12 +39,19 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status as number | undefined;
+    const data = error.response?.data;
     const message =
-      error.response?.data?.message ||
-      error.response?.data?.title ||
+      data?.message ||
+      data?.title ||
       error.message ||
       'An unexpected error occurred.';
-    return Promise.reject(new ApiError(message, status));
+    return Promise.reject(
+      new ApiError(message, status, {
+        failureReason: data?.failureReason,
+        reservationCode: data?.reservationCode,
+        reservationStatus: data?.status,
+      })
+    );
   }
 );
 

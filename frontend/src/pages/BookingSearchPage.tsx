@@ -13,9 +13,13 @@ import {
   Search,
   Sparkles,
   Tag,
+  Ticket,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CancellationPolicyTable } from '../components/CancellationPolicyTable';
+import { ETicketModal } from '../components/ETicketModal';
+import { HoldCountdown } from '../components/HoldCountdown';
+import { PaymentCardForm } from '../components/PaymentCardForm';
 import { StatusBadge } from '../components/StatusBadge';
 import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../context/AuthContext';
@@ -29,6 +33,7 @@ import {
   FlightSearchResponse,
   ItineraryOption,
   PassengerCount,
+  PaymentCardInput,
   ReferenceData,
   ReservationDetail,
 } from '../types';
@@ -42,7 +47,7 @@ function getLayoverMinutes(prevLeg: FlightLegOption, nextLeg: FlightLegOption): 
 }
 
 export const BookingSearchPage: React.FC = () => {
-  const { isAuthenticated, isCustomer } = useAuth();
+  const { user, isAuthenticated, isCustomer, refreshUser } = useAuth();
   const navigate = useNavigate();
 
   const [refData, setRefData] = useState<ReferenceData | null>(null);
@@ -89,12 +94,15 @@ export const BookingSearchPage: React.FC = () => {
   const [selectedReturn, setSelectedReturn] = useState<ItineraryOption | null>(null);
   const [selectedPromotionId, setSelectedPromotionId] = useState<number | null>(null);
   const [quote, setQuote] = useState<FlightQuoteResponse | null>(null);
-  const [cardNumber, setCardNumber] = useState('');
 
   const [searching, setSearching] = useState(false);
   const [bookingBusy, setBookingBusy] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutHold, setCheckoutHold] = useState<ReservationDetail | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [createdReservation, setCreatedReservation] = useState<ReservationDetail | null>(null);
+  const [eTicketTarget, setETicketTarget] = useState<ReservationDetail | null>(null);
 
   useEffect(() => {
     Promise.all([flightApi.getReferenceData(), flightApi.getCities()])
@@ -158,7 +166,7 @@ export const BookingSearchPage: React.FC = () => {
       })
       .then(setQuote)
       .catch((err) => setError((err as Error).message));
-  }, [selectedOnward, selectedReturn, selectedPromotionId, tripType]);
+  }, [selectedOnward, selectedReturn, selectedPromotionId, tripType, paxCounts]);
 
   const resolveInputCity = async (
     query: string,
@@ -185,6 +193,8 @@ export const BookingSearchPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     setCreatedReservation(null);
+    setCheckoutHold(null);
+    setCheckoutError(null);
     setSelectedOnward(null);
     setSelectedReturn(null);
     setSearchResult(null);
@@ -244,35 +254,64 @@ export const BookingSearchPage: React.FC = () => {
     }
   };
 
-  const handleReserve = async (action: 'block' | 'buy') => {
+  const handleCreateHold = async (forCheckout: boolean) => {
     if (!selectedOnward) return;
     setError(null);
+    setCheckoutError(null);
+    setCreatedReservation(null);
     setBookingBusy(true);
     try {
-      const payload = {
+      const held = await reservationApi.blockTicket({
         tripType,
         onwardInventoryIds: selectedOnward.legs.map((l) => l.inventoryId),
         returnInventoryIds: tripType === 'RoundTrip' && selectedReturn ? selectedReturn.legs.map((l) => l.inventoryId) : [],
         passengers: buildPassengersPayload(),
         promotionId: selectedPromotionId,
-        cardNumber: cardNumber.trim() || null,
-      };
-      const res =
-        action === 'block'
-          ? await reservationApi.blockTicket(payload)
-          : await reservationApi.buyTicket(payload);
-      setCreatedReservation(res);
-      toast.success(
-        action === 'block'
-          ? `Reservation on hold (${res.blockingNumber || ''}). Confirm before cutoff.`
-          : `Ticket purchased & confirmed (${res.confirmationNumber || ''}).`
-      );
+        forCheckout,
+      });
+      if (forCheckout) {
+        setCheckoutHold(held);
+        toast.info(`Seats reserved (${held.blockingNumber}). Complete payment before hold expires.`);
+      } else {
+        setCreatedReservation(held);
+        toast.success(`Seats held (${held.blockingNumber}). No ticket issued until paid.`);
+      }
     } catch (err) {
       const msg = (err as Error).message;
       setError(msg);
       toast.error(msg);
     } finally {
       setBookingBusy(false);
+    }
+  };
+
+  const handlePayCheckoutHold = async (payment: PaymentCardInput, idempotencyKey: string) => {
+    if (!checkoutHold?.blockingNumber) return;
+    setCheckoutError(null);
+    setPaymentBusy(true);
+    try {
+      const paid = await reservationApi.payTicket({
+        reservationCode: checkoutHold.blockingNumber,
+        idempotencyKey,
+        payment,
+      });
+      setCheckoutHold(null);
+      setCreatedReservation(paid);
+      await refreshUser();
+      toast.success(`Payment succeeded! E-Ticket issued: ${paid.ticketNumber}`);
+    } catch (err) {
+      const msg = (err as Error).message;
+      setCheckoutError(msg);
+      toast.error(msg);
+      if (checkoutHold.blockingNumber) {
+        reservationApi
+          .getStatusByCode(checkoutHold.blockingNumber)
+          .then(setCheckoutHold)
+          .catch(() => {});
+      }
+      throw err;
+    } finally {
+      setPaymentBusy(false);
     }
   };
 
@@ -548,9 +587,7 @@ export const BookingSearchPage: React.FC = () => {
 
             <div className="grid md:grid-cols-12 gap-4 items-end">
               <div className="md:col-span-3">
-                <label className="block text-xs font-semibold text-[#3C463E] mb-1">
-                  Origin City
-                </label>
+                <label className="block text-xs font-semibold text-[#3C463E] mb-1">Origin City</label>
                 <div className="relative">
                   <MapPin className="w-4 h-4 text-[#9A7B2C] absolute left-3 top-3" />
                   <input
@@ -764,31 +801,115 @@ export const BookingSearchPage: React.FC = () => {
           </div>
         )}
 
+        {checkoutHold && (
+          <div className="jetly-card rounded-2xl p-6 border-2 border-[#9A7B2C] space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#9A7B2C]">Secure Airline Checkout</p>
+                <h2 className="font-display text-2xl font-bold text-[#103222]">
+                  Complete Payment for Hold{' '}
+                  <span className="font-mono-num">{checkoutHold.blockingNumber}</span>
+                </h2>
+                <p className="text-xs text-[#5C5B52] mt-0.5">
+                  Not ticketed yet — pay within the hold timer below to issue your e-ticket and earn SkyMiles.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <HoldCountdown
+                  expiresAtUtc={checkoutHold.holdExpiresAtUtc}
+                  confirmByDate={checkoutHold.confirmByDate}
+                />
+                <StatusBadge status={checkoutHold.status} />
+              </div>
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 space-y-4">
+                <div className="rounded-2xl bg-[#FAF7F0] border border-[#E6DEC8] p-4 space-y-3 text-xs">
+                  <div className="font-bold text-[#103222] uppercase tracking-wider">Itinerary Summary</div>
+                  {checkoutHold.legs.map((leg) => (
+                    <div key={leg.legId} className="flex items-center justify-between gap-2 border-b border-[#EFE8D8] pb-2 last:border-0 last:pb-0">
+                      <div>
+                        <span className="font-mono-num font-bold text-[#103222]">{leg.flightNumber}</span>{' '}
+                        <span>{leg.originCity} &rarr; {leg.destinationCity}</span>
+                        <div className="font-mono-num text-[#5C5B52]">
+                          {formatDateOnly(leg.flightDate)} &bull; {leg.cabinClassName}
+                        </div>
+                      </div>
+                      <span className="font-mono-num font-bold text-[#9A7B2C]">{formatCurrency(leg.fareAmount)}</span>
+                    </div>
+                  ))}
+                  <div className="pt-2 border-t border-[#E6DEC8] flex justify-between text-sm font-bold text-[#103222]">
+                    <span>Total Due (incl. taxes)</span>
+                    <span className="font-mono-num text-[#9A7B2C]">{formatCurrency(checkoutHold.totalAmount)}</span>
+                  </div>
+                </div>
+
+                {checkoutHold.payments.length > 0 && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs space-y-1">
+                    <div className="font-bold text-rose-900">Previous Attempt(s)</div>
+                    {checkoutHold.payments.map((p) => (
+                      <div key={p.paymentId} className="text-rose-900 font-mono-num text-[11px]">
+                        {p.cardBrand || 'Card'} •••• {p.cardLast4} &bull; {p.status}: {p.failureReason || 'Declined'}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7">
+                <PaymentCardForm
+                  amount={checkoutHold.totalAmount}
+                  busy={paymentBusy}
+                  serverError={checkoutError}
+                  defaultCardholderName={user ? `${user.firstName} ${user.lastName}` : ''}
+                  onSubmit={handlePayCheckoutHold}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {createdReservation && (
-          <div className="jetly-card rounded-2xl p-6 border-2 border-[#103222] bg-emerald-50/70 space-y-3">
+          <div className="jetly-card rounded-2xl p-6 border-2 border-[#103222] bg-emerald-50/70 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-6 h-6 text-[#103222]" />
                 <div>
                   <h3 className="font-display text-xl font-bold text-[#103222]">
                     {createdReservation.status === 'Blocked'
-                      ? 'Ticket Blocked Successfully'
-                      : 'Ticket Purchased & Confirmed'}
+                      ? 'Seat Hold Created — Payment Required'
+                      : 'Payment Succeeded & E-Ticket Issued'}
                   </h3>
                   <p className="text-xs text-[#4B564E]">
                     {createdReservation.status === 'Blocked'
-                      ? `Confirm before ${formatDateOnly(createdReservation.confirmByDate || '')}. A reminder is scheduled 3 weeks prior to departure.`
-                      : `Your SkyMiles account gained ${createdReservation.skyMilesChanged || 0} miles.`}
+                      ? 'Not Ticketed – Awaiting Payment. No e-ticket or SkyMiles are issued until payment succeeds.'
+                      : `Your SkyMiles account gained +${createdReservation.skyMilesChanged || 0} miles.`}
                   </p>
                 </div>
               </div>
-              <StatusBadge status={createdReservation.status} />
+              <div className="flex flex-wrap items-center gap-2">
+                {createdReservation.status === 'Blocked' && (
+                  <HoldCountdown
+                    expiresAtUtc={createdReservation.holdExpiresAtUtc}
+                    confirmByDate={createdReservation.confirmByDate}
+                  />
+                )}
+                <StatusBadge status={createdReservation.status} />
+              </div>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-4 bg-white rounded-xl p-4 border border-[#E6DEC8]">
+            <div className="grid sm:grid-cols-3 gap-4 bg-white rounded-xl p-4 border border-[#E6DEC8] items-center">
               <div>
-                <span className="text-[11px] text-[#706D64] uppercase font-semibold">Reference Number</span>
-                <p className="font-mono-num text-lg font-bold text-[#103222]">
+                <span className="text-[11px] text-[#706D64] uppercase font-semibold">
+                  {createdReservation.status === 'Confirmed' ? 'E-Ticket & PNR' : 'PNR / Hold Code'}
+                </span>
+                {createdReservation.ticketNumber && (
+                  <p className="font-mono-num text-base font-bold text-[#103222]">
+                    Ticket: {createdReservation.ticketNumber}
+                  </p>
+                )}
+                <p className="font-mono-num text-sm font-bold text-[#9A7B2C]">
                   {createdReservation.confirmationNumber || createdReservation.blockingNumber}
                 </p>
               </div>
@@ -796,7 +917,30 @@ export const BookingSearchPage: React.FC = () => {
                 <span className="text-[11px] text-[#706D64] uppercase font-semibold">Total Amount</span>
                 <p className="font-mono-num text-lg font-bold text-[#9A7B2C]">{formatCurrency(createdReservation.totalAmount)}</p>
               </div>
-              <div className="flex items-center justify-end">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {createdReservation.status === 'Blocked' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCheckoutHold(createdReservation);
+                      setCreatedReservation(null);
+                    }}
+                    className="px-4 py-2.5 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    Pay Now
+                  </button>
+                )}
+                {createdReservation.status === 'Confirmed' && createdReservation.ticketNumber && (
+                  <button
+                    type="button"
+                    onClick={() => setETicketTarget(createdReservation)}
+                    className="px-4 py-2.5 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                  >
+                    <Ticket className="w-3.5 h-3.5" />
+                    View E-Ticket
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => navigate('/my-bookings')}
@@ -837,7 +981,7 @@ export const BookingSearchPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#103222] bg-[#F0EAD9] px-3.5 py-2 rounded-full font-mono-num">
                     <Sparkles className="w-4 h-4 text-[#9A7B2C]" />
-                    Earn +{quote.estimatedSkyMiles} SkyMiles upon purchase
+                    Earn +{quote.estimatedSkyMiles} SkyMiles after payment succeeds
                   </div>
                 </div>
 
@@ -881,8 +1025,12 @@ export const BookingSearchPage: React.FC = () => {
                           <span className="font-mono-num">-{formatCurrency(quote.discountAmount)}</span>
                         </div>
                       )}
+                      <div className="flex justify-between text-[#5C5B52]">
+                        <span>Taxes &amp; Airport Fees ({quote.taxRatePercent}%)</span>
+                        <span className="font-mono-num">{formatCurrency(quote.taxAmount)}</span>
+                      </div>
                       <div className="flex justify-between text-lg font-bold text-[#103222] pt-2 border-t border-[#E6DEC8]">
-                        <span>Total Price</span>
+                        <span>Total Price (USD)</span>
                         <span className="font-mono-num text-[#9A7B2C]">{formatCurrency(quote.totalAmount)}</span>
                       </div>
                     </div>
@@ -890,7 +1038,7 @@ export const BookingSearchPage: React.FC = () => {
                     {!isAuthenticated || !isCustomer ? (
                       <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2.5">
                         <p className="text-xs font-semibold text-amber-900">
-                          Guests can only check availability. Please sign in or register a customer account to block or purchase tickets.
+                          Guests can only check availability. Please sign in or register a customer account to hold or purchase tickets.
                         </p>
                         <Link
                           to="/login"
@@ -902,21 +1050,6 @@ export const BookingSearchPage: React.FC = () => {
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <div>
-                          <label className="block text-xs font-semibold text-[#3C463E] mb-1">
-                            <CreditCard className="w-3.5 h-3.5 inline mr-1 text-[#9A7B2C]" />
-                            Credit Card Number (optional — defaults to Preferred Card)
-                          </label>
-                          <input
-                            type="text"
-                            value={cardNumber}
-                            onChange={(e) => setCardNumber(e.target.value)}
-                            placeholder="Leave blank to use saved card"
-                            maxLength={19}
-                            className="font-mono-num w-full px-3.5 py-2 rounded-xl border border-[#DED4BA] bg-white text-sm"
-                          />
-                        </div>
-
                         {quote.blockRestrictionReason && (
                           <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
                             {quote.blockRestrictionReason}
@@ -927,7 +1060,7 @@ export const BookingSearchPage: React.FC = () => {
                           <button
                             type="button"
                             disabled={!quote.canBlock || bookingBusy}
-                            onClick={() => handleReserve('block')}
+                            onClick={() => handleCreateHold(false)}
                             className="py-3 rounded-full border border-[#9A7B2C] text-[#7F631F] text-xs font-bold uppercase tracking-wider hover:bg-[#FAF0D7] disabled:opacity-45 disabled:cursor-not-allowed transition"
                           >
                             Block Free Hold
@@ -935,17 +1068,17 @@ export const BookingSearchPage: React.FC = () => {
                           <button
                             type="button"
                             disabled={bookingBusy}
-                            onClick={() => handleReserve('buy')}
+                            onClick={() => handleCreateHold(true)}
                             className="py-3 rounded-full jetly-gold-btn text-xs font-bold uppercase tracking-wider"
                           >
-                            {bookingBusy ? 'Processing...' : 'Buy Now'}
+                            {bookingBusy ? 'Holding Seats...' : 'Proceed to Payment'}
                           </button>
                         </div>
 
                         {quote.canBlock && quote.confirmByDate && (
                           <p className="text-[11px] text-[#5C5B52] text-center">
-                            Block at $0 now. Final confirmation required before{' '}
-                            <strong className="font-mono-num">{formatDateOnly(quote.confirmByDate)}</strong>.
+                            Free hold reserves seats until{' '}
+                            <strong className="font-mono-num">{formatDateOnly(quote.confirmByDate)}</strong>. Tickets issue after payment succeeds.
                           </p>
                         )}
                       </div>
@@ -957,6 +1090,8 @@ export const BookingSearchPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      <ETicketModal reservation={eTicketTarget} onClose={() => setETicketTarget(null)} />
     </div>
   );
 };

@@ -27,14 +27,34 @@ const STATUS_SPECS: Record<string, BadgeSpec> = {
     classes: 'bg-emerald-50 text-emerald-900 border border-emerald-200',
     Icon: CreditCard,
   },
+  Succeeded: {
+    label: 'Succeeded',
+    classes: 'bg-emerald-50 text-emerald-900 border border-emerald-200',
+    Icon: CheckCircle2,
+  },
   Blocked: {
-    label: 'Reserved (On Hold)',
+    label: 'Held (Unpaid)',
     classes: 'bg-[#FBF5E6] text-[#6E5415] border border-[#DEC98A]',
     Icon: Clock,
   },
   'On Hold (Unpaid)': {
     label: 'On Hold (Unpaid)',
     classes: 'bg-[#FBF5E6] text-[#6E5415] border border-[#DEC98A]',
+    Icon: Clock,
+  },
+  Pending: {
+    label: 'Pending',
+    classes: 'bg-amber-50 text-amber-900 border border-amber-200',
+    Icon: Clock,
+  },
+  Failed: {
+    label: 'Failed',
+    classes: 'bg-rose-50 text-rose-900 border border-rose-200',
+    Icon: XCircle,
+  },
+  Expired: {
+    label: 'Expired',
+    classes: 'bg-stone-200 text-stone-800 border border-stone-300',
     Icon: Clock,
   },
   Cancelled: {
@@ -44,6 +64,11 @@ const STATUS_SPECS: Record<string, BadgeSpec> = {
   },
   Refunded: {
     label: 'Refunded',
+    classes: 'bg-slate-100 text-slate-800 border border-slate-300',
+    Icon: RotateCcw,
+  },
+  PartiallyRefunded: {
+    label: 'Partially Refunded',
     classes: 'bg-slate-100 text-slate-800 border border-slate-300',
     Icon: RotateCcw,
   },

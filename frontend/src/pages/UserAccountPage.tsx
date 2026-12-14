@@ -73,12 +73,6 @@ export const UserAccountPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     setMessage(null);
-    if (!/^\d{12,19}$/.test(form.preferredCardNumber.replace(/\s+/g, ''))) {
-      const msg = 'Preferred Credit Card Number must be 12 to 19 digits.';
-      setError(msg);
-      toast.error(msg);
-      return;
-    }
     setSaving(true);
     try {
       const updated = await profileApi.updateProfile({
@@ -290,14 +284,14 @@ export const UserAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#3C463E] mb-1">Preferred Credit Card Number</label>
+                  <label className="block text-xs font-semibold text-[#3C463E] mb-1">Saved Card Reference (Masked)</label>
                   <input
                     type="text"
                     value={form.preferredCardNumber}
                     onChange={(e) => setForm({ ...form, preferredCardNumber: e.target.value })}
                     maxLength={19}
+                    placeholder="Masked reference"
                     className="font-mono-num w-full px-3.5 py-2 rounded-xl border border-[#DED4BA] bg-white text-sm"
-                    required
                   />
                 </div>
                 <div className="sm:col-span-2 lg:col-span-3 flex justify-end pt-2">

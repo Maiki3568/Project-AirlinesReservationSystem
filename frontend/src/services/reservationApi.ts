@@ -1,5 +1,5 @@
 import api from './api';
-import { CancelPreview, PassengerCount, ReservationDetail } from '../types';
+import { CancelPreview, PassengerCount, PaymentCardInput, ReservationDetail } from '../types';
 
 export interface CreateReservationPayload {
   tripType: 'OneWay' | 'RoundTrip';
@@ -7,7 +7,9 @@ export interface CreateReservationPayload {
   returnInventoryIds: number[];
   passengers: PassengerCount[];
   promotionId?: number | null;
-  cardNumber?: string | null;
+  forCheckout?: boolean;
+  idempotencyKey?: string | null;
+  payment?: PaymentCardInput | null;
 }
 
 export const reservationApi = {
@@ -29,10 +31,23 @@ export const reservationApi = {
     const { data } = await api.post<ReservationDetail>('/reservations/buy', payload);
     return data;
   },
-  confirmTicket: async (blockingNumber: string, cardNumber?: string): Promise<ReservationDetail> => {
+  payTicket: async (payload: {
+    reservationCode: string;
+    idempotencyKey: string;
+    payment: PaymentCardInput;
+  }): Promise<ReservationDetail> => {
+    const { data } = await api.post<ReservationDetail>('/reservations/pay', payload);
+    return data;
+  },
+  confirmTicket: async (
+    blockingNumber: string,
+    payment: PaymentCardInput,
+    idempotencyKey: string
+  ): Promise<ReservationDetail> => {
     const { data } = await api.post<ReservationDetail>('/reservations/confirm', {
       blockingNumber,
-      cardNumber: cardNumber || null,
+      idempotencyKey,
+      payment,
     });
     return data;
   },
@@ -40,7 +55,8 @@ export const reservationApi = {
     confirmationNumber: string;
     newOnwardInventoryIds: number[];
     newReturnInventoryIds: number[];
-    cardNumber?: string;
+    idempotencyKey?: string;
+    payment?: PaymentCardInput | null;
   }): Promise<ReservationDetail> => {
     const { data } = await api.post<ReservationDetail>('/reservations/reschedule', payload);
     return data;
@@ -49,10 +65,9 @@ export const reservationApi = {
     const { data } = await api.get<CancelPreview>('/reservations/cancel-preview', { params: { code } });
     return data;
   },
-  cancelTicket: async (reservationCode: string, cardNumber?: string): Promise<ReservationDetail> => {
+  cancelTicket: async (reservationCode: string): Promise<ReservationDetail> => {
     const { data } = await api.post<ReservationDetail>('/reservations/cancel', {
       reservationCode,
-      cardNumber: cardNumber || null,
     });
     return data;
   },

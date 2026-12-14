@@ -8,6 +8,7 @@ import {
   FlightAdmin,
   LifecycleJobResult,
   PassengerCount,
+  PaymentCardInput,
   PricingRule,
   Promotion,
   ReservationDetail,
@@ -91,10 +92,20 @@ export const adminApi = {
     returnInventoryIds: number[];
     passengers: PassengerCount[];
     promotionId?: number | null;
-    cardNumber?: string | null;
+    idempotencyKey?: string | null;
+    payment?: PaymentCardInput | null;
   }): Promise<ReservationDetail> => (await api.post<ReservationDetail>('/admin/reservations', payload)).data,
-  confirmReservation: async (blockingNumber: string, cardNumber?: string): Promise<ReservationDetail> =>
-    (await api.post<ReservationDetail>('/admin/reservations/confirm', { blockingNumber, cardNumber: cardNumber || null })).data,
+  payReservation: async (payload: {
+    reservationCode: string;
+    idempotencyKey: string;
+    payment: PaymentCardInput;
+  }): Promise<ReservationDetail> => (await api.post<ReservationDetail>('/admin/reservations/pay', payload)).data,
+  confirmReservation: async (
+    blockingNumber: string,
+    payment: PaymentCardInput,
+    idempotencyKey: string
+  ): Promise<ReservationDetail> =>
+    (await api.post<ReservationDetail>('/admin/reservations/confirm', { blockingNumber, idempotencyKey, payment })).data,
   cancelReservation: async (reservationCode: string): Promise<ReservationDetail> =>
     (await api.post<ReservationDetail>('/admin/reservations/cancel', { reservationCode })).data,
   getUsers: async (): Promise<AdminUser[]> => (await api.get<AdminUser[]>('/admin/users')).data,

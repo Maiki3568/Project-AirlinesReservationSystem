@@ -2,11 +2,27 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminSidebar } from '../../components/AdminSidebar';
+import { HoldCountdown } from '../../components/HoldCountdown';
+import { PaymentCardForm } from '../../components/PaymentCardForm';
 import { StatusBadge } from '../../components/StatusBadge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog';
 import { Skeleton } from '../../components/ui/skeleton';
 import { adminApi } from '../../services/adminApi';
 import { flightApi } from '../../services/flightApi';
-import { AdminUser, ReferenceData, ReservationDetail, ScheduleAdmin, SeatTier } from '../../types';
+import {
+  AdminUser,
+  PaymentCardInput,
+  ReferenceData,
+  ReservationDetail,
+  ScheduleAdmin,
+  SeatTier,
+} from '../../types';
 import { formatCurrency, formatDateOnly } from '../../utils/formatters';
 
 export const AdminBookingManagementPage: React.FC = () => {
@@ -19,8 +35,13 @@ export const AdminBookingManagementPage: React.FC = () => {
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [selectedScheduleId, setSelectedScheduleId] = useState(0);
   const [selectedInventoryId, setSelectedInventoryId] = useState(0);
-  const [bookAction, setBookAction] = useState<'Buy' | 'Block'>('Buy');
+  const [bookAction, setBookAction] = useState<'Buy' | 'Block'>('Block');
   const [adultQty, setAdultQty] = useState(1);
+
+  const [buyModalOpen, setBuyModalOpen] = useState(false);
+  const [payTarget, setPayTarget] = useState<ReservationDetail | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -68,21 +89,30 @@ export const AdminBookingManagementPage: React.FC = () => {
       .catch((err) => setError((err as Error).message));
   }, [selectedScheduleId]);
 
+  const selectedTier = tiers.find((t) => t.inventoryId === selectedInventoryId);
+  const estimatedBuyTotal = selectedTier ? Math.round(selectedTier.baseFare * adultQty * 1.1 * 100) / 100 : 0;
+
   const handleBookForUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    if (bookAction === 'Buy') {
+      setPayError(null);
+      setBuyModalOpen(true);
+      return;
+    }
+
     const adultTypeId = refData?.passengerTypes.find((p) => p.code === 'ADULT')?.passengerTypeId || 1;
     try {
       const created = await adminApi.bookForCustomer({
         customerUserId: selectedCustomerId,
-        action: bookAction,
+        action: 'Block',
         tripType: 'OneWay',
         onwardInventoryIds: [selectedInventoryId],
         returnInventoryIds: [],
         passengers: [{ passengerTypeId: adultTypeId, quantity: adultQty }],
       });
-      const msg = `Reservation created for ${created.customerName} (${created.confirmationNumber || created.blockingNumber}).`;
+      const msg = `Hold created for ${created.customerName} (${created.blockingNumber}).`;
       setNotice(msg);
       toast.success(msg);
       await loadReservations();
@@ -90,6 +120,63 @@ export const AdminBookingManagementPage: React.FC = () => {
       const msg = (err as Error).message;
       setError(msg);
       toast.error(msg);
+    }
+  };
+
+  const handleAdminBuySubmit = async (payment: PaymentCardInput, idempotencyKey: string) => {
+    const adultTypeId = refData?.passengerTypes.find((p) => p.code === 'ADULT')?.passengerTypeId || 1;
+    setPayError(null);
+    setPayBusy(true);
+    try {
+      const created = await adminApi.bookForCustomer({
+        customerUserId: selectedCustomerId,
+        action: 'Buy',
+        tripType: 'OneWay',
+        onwardInventoryIds: [selectedInventoryId],
+        returnInventoryIds: [],
+        passengers: [{ passengerTypeId: adultTypeId, quantity: adultQty }],
+        idempotencyKey,
+        payment,
+      });
+      setBuyModalOpen(false);
+      const msg = `Ticket issued for ${created.customerName} (${created.ticketNumber || created.confirmationNumber}).`;
+      setNotice(msg);
+      toast.success(msg);
+      await loadReservations();
+    } catch (err) {
+      const msg = (err as Error).message;
+      setPayError(msg);
+      toast.error(msg);
+      await loadReservations();
+      throw err;
+    } finally {
+      setPayBusy(false);
+    }
+  };
+
+  const handleAdminPayHoldSubmit = async (payment: PaymentCardInput, idempotencyKey: string) => {
+    if (!payTarget?.blockingNumber) return;
+    setPayError(null);
+    setPayBusy(true);
+    try {
+      const paid = await adminApi.payReservation({
+        reservationCode: payTarget.blockingNumber,
+        idempotencyKey,
+        payment,
+      });
+      setPayTarget(null);
+      const msg = `Payment completed for ${paid.customerName}. Ticket: ${paid.ticketNumber}.`;
+      setNotice(msg);
+      toast.success(msg);
+      await loadReservations();
+    } catch (err) {
+      const msg = (err as Error).message;
+      setPayError(msg);
+      toast.error(msg);
+      await loadReservations();
+      throw err;
+    } finally {
+      setPayBusy(false);
     }
   };
 
@@ -169,7 +256,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Adults / Type</label>
+                  <label className="block text-xs font-semibold mb-1">Adults / Mode</label>
                   <div className="flex gap-1.5">
                     <input
                       type="number"
@@ -184,8 +271,8 @@ export const AdminBookingManagementPage: React.FC = () => {
                       onChange={(e) => setBookAction(e.target.value as 'Buy' | 'Block')}
                       className="flex-1 px-2 py-2 rounded-xl border border-[#DED4BA] text-xs bg-white"
                     >
-                      <option value="Buy">Buy</option>
-                      <option value="Block">Block</option>
+                      <option value="Block">Hold</option>
+                      <option value="Buy">Pay &amp; Issue</option>
                     </select>
                   </div>
                 </div>
@@ -196,7 +283,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                     className="w-full py-2.5 rounded-full jetly-gold-btn text-xs font-bold inline-flex items-center justify-center gap-1"
                   >
                     <Plus className="w-4 h-4" />
-                    Book Ticket
+                    {bookAction === 'Buy' ? 'Proceed to Payment' : 'Hold Seats'}
                   </button>
                 </div>
               </div>
@@ -223,7 +310,8 @@ export const AdminBookingManagementPage: React.FC = () => {
                   >
                     <option value="">All Statuses</option>
                     <option value="Confirmed">Confirmed</option>
-                    <option value="Blocked">Blocked</option>
+                    <option value="Blocked">Blocked (Held)</option>
+                    <option value="Expired">Expired</option>
                     <option value="Cancelled">Cancelled</option>
                   </select>
                 </div>
@@ -236,10 +324,10 @@ export const AdminBookingManagementPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs min-w-[700px]">
+                  <table className="w-full text-left text-xs min-w-[740px]">
                     <thead>
                       <tr className="border-b border-[#E6DEC8] text-[#5C5B52] uppercase">
-                        <th className="py-2 pr-3">Booking Code</th>
+                        <th className="py-2 pr-3">Booking / Ticket</th>
                         <th className="py-2 pr-3">Passenger</th>
                         <th className="py-2 pr-3">Flight &amp; Route</th>
                         <th className="py-2 pr-3">Date &amp; Class</th>
@@ -255,7 +343,13 @@ export const AdminBookingManagementPage: React.FC = () => {
                         const last = r.legs[r.legs.length - 1];
                         return (
                           <tr key={r.reservationId}>
-                            <td className="py-3 pr-3 font-mono-num font-bold text-[#103222]">{code}</td>
+                            <td className="py-3 pr-3 font-mono-num">
+                              <div className="font-bold text-[#103222]">{code}</div>
+                              {r.ticketNumber && <div className="text-[11px] text-[#9A7B2C]">{r.ticketNumber}</div>}
+                              {r.processedByUserId && (
+                                <div className="text-[10px] text-[#5C5B52]">Staff: {r.processedByUserId}</div>
+                              )}
+                            </td>
                             <td className="py-3 pr-3">
                               <div className="font-semibold">{r.customerName}</div>
                               <div className="font-mono-num text-[11px] text-[#5C5B52]">{r.userId}</div>
@@ -278,25 +372,16 @@ export const AdminBookingManagementPage: React.FC = () => {
                               {r.status === 'Blocked' && r.blockingNumber && (
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    adminApi
-                                      .confirmReservation(r.blockingNumber!)
-                                      .then(() => {
-                                        toast.success(`Confirmed ${r.blockingNumber}`);
-                                        return loadReservations();
-                                      })
-                                      .catch((err) => {
-                                        const msg = (err as Error).message;
-                                        setError(msg);
-                                        toast.error(msg);
-                                      })
-                                  }
+                                  onClick={() => {
+                                    setPayError(null);
+                                    setPayTarget(r);
+                                  }}
                                   className="text-emerald-800 font-bold hover:underline"
                                 >
-                                  Confirm
+                                  Collect Payment
                                 </button>
                               )}
-                              {r.status !== 'Cancelled' && (r.confirmationNumber || r.blockingNumber) && (
+                              {r.status !== 'Cancelled' && r.status !== 'Expired' && (r.confirmationNumber || r.blockingNumber) && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -329,6 +414,58 @@ export const AdminBookingManagementPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <Dialog open={buyModalOpen} onOpenChange={setBuyModalOpen}>
+        <DialogContent className="bg-white border-[#E6DEC8] rounded-3xl sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl font-bold text-[#103222]">
+              Staff Assisted Payment
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[#5C5B52]">
+              Server will compute exact fare, dynamic pricing rule, and taxes upon card authorization.
+            </DialogDescription>
+          </DialogHeader>
+          <PaymentCardForm
+            amount={estimatedBuyTotal}
+            busy={payBusy}
+            serverError={payError}
+            submitLabel="Authorize Payment & Issue Ticket"
+            onSubmit={handleAdminBuySubmit}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(payTarget)} onOpenChange={(open) => !open && setPayTarget(null)}>
+        <DialogContent className="bg-white border-[#E6DEC8] rounded-3xl sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl font-bold text-[#103222]">
+              Collect Hold Payment
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[#5C5B52]">
+              Customer: <strong>{payTarget?.customerName}</strong> &bull; Hold{' '}
+              <strong className="font-mono-num">{payTarget?.blockingNumber}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          {payTarget && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-xs bg-[#FAF7F0] border border-[#E6DEC8] p-3 rounded-xl">
+                <span>Hold Window</span>
+                <HoldCountdown
+                  expiresAtUtc={payTarget.holdExpiresAtUtc}
+                  confirmByDate={payTarget.confirmByDate}
+                />
+              </div>
+              <PaymentCardForm
+                amount={payTarget.totalAmount}
+                busy={payBusy}
+                serverError={payError}
+                defaultCardholderName={payTarget.customerName}
+                onSubmit={handleAdminPayHoldSubmit}
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

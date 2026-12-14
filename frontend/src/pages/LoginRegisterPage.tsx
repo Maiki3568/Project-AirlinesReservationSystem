@@ -73,10 +73,6 @@ export const LoginRegisterPage: React.FC = () => {
       setError('User ID is required and password must be at least 6 characters.');
       return;
     }
-    if (!/^\d{12,19}$/.test(regForm.preferredCardNumber.replace(/\s+/g, ''))) {
-      setError('Preferred Credit Card Number must contain 12 to 19 digits.');
-      return;
-    }
     if (regForm.age < 1 || regForm.age > 120) {
       setError('Age must be between 1 and 120.');
       return;
@@ -86,7 +82,7 @@ export const LoginRegisterPage: React.FC = () => {
       await register({
         ...regForm,
         userId: regForm.userId.trim(),
-        preferredCardNumber: regForm.preferredCardNumber.replace(/\s+/g, ''),
+        preferredCardNumber: regForm.preferredCardNumber.replace(/\D+/g, ''),
       });
       toast.success('Account created! Your SkyMiles balance starts at 0.');
       navigate(redirectTo !== '/' ? redirectTo : '/booking');
@@ -363,16 +359,15 @@ export const LoginRegisterPage: React.FC = () => {
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[#3C463E] mb-1">
-                    Preferred Credit Card Number * (SkyMiles initializes to 0)
+                    Optional Card Reference (last 4 digits masked only — SkyMiles initializes to 0)
                   </label>
                   <input
                     type="text"
                     value={regForm.preferredCardNumber}
                     onChange={(e) => setRegForm({ ...regForm, preferredCardNumber: e.target.value })}
-                    placeholder="16-digit card number"
+                    placeholder="Optional (never stored unmasked)"
                     maxLength={19}
                     className="font-mono-num w-full px-3.5 py-2 rounded-xl border border-[#DED4BA] text-sm"
-                    required
                   />
                 </div>
               </div>
