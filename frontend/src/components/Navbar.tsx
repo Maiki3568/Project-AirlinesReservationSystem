@@ -19,43 +19,41 @@ export const Navbar: React.FC = () => {
   const closeMenu = () => setMobileMenuOpen(false);
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `text-xs font-semibold tracking-wider uppercase transition-colors ${
+    `text-sm font-semibold tracking-wide transition-colors py-1.5 border-b-2 ${
       isActive
-        ? 'text-[#9A7B2C] border-b-2 border-[#9A7B2C] pb-1'
-        : 'text-[#1F3529] hover:text-[#9A7B2C]'
+        ? 'text-[#745815] border-[#745815]'
+        : 'text-[#183024] border-transparent hover:text-[#745815]'
     }`;
 
   const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+    `flex items-center gap-2.5 px-4 py-3 rounded-xl text-base font-semibold transition-colors ${
       isActive
-        ? 'bg-[#103222] text-[#FAF7F0]'
-        : 'text-[#1F3529] hover:bg-[#F0EAD9]'
+        ? 'bg-[#0E2D1F] text-[#FAF7F0]'
+        : 'text-[#183024] hover:bg-[#EFE9DA]'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 bg-[#F8F5EE]/92 backdrop-blur-md border-b border-[#E6DEC8]">
-      <div className="bg-[#F0EAD9]/90 border-b border-[#E2D8C0] text-[11px] text-[#5C5B52]">
-        <div className="jetly-page-container h-8 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 bg-[#F7F4EC]/95 backdrop-blur-md border-b border-[#E4DCC6]">
+      <div className="bg-[#EFE9DA]/90 border-b border-[#DFD5BC] text-xs text-[#4C534B]">
+        <div className="jetly-page-container min-h-9 py-1 flex items-center justify-between gap-3">
           <div className="flex items-center gap-5 min-w-0">
-            <span className="flex items-center gap-1.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-[#9A7B2C] shrink-0" />
-              <span className="truncate">Jetly Aviation Terminal, Global Operations</span>
+            <span className="hidden sm:flex items-center gap-1.5 truncate">
+              <MapPin className="w-3.5 h-3.5 text-[#745815] shrink-0" />
+              <span>Jetly Aviation Terminal, Global Operations</span>
             </span>
-            <span className="hidden sm:flex items-center gap-1.5 shrink-0">
-              <Mail className="w-3.5 h-3.5 text-[#9A7B2C]" />
-              concierge@jetly.com
+            <span className="flex items-center gap-1.5 shrink-0">
+              <Mail className="w-3.5 h-3.5 text-[#745815]" />
+              <span>concierge@jetly.com</span>
             </span>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {isAuthenticated && user ? (
-              <span className="font-medium text-[#103222] truncate max-w-[200px] sm:max-w-none">
+              <span className="font-medium text-[#0E2D1F] truncate max-w-[210px] sm:max-w-none">
                 Signed in as <strong>{user.firstName} {user.lastName}</strong>{' '}
-                <span className="hidden sm:inline">({user.roles.join(', ')})</span>
+                <span className="hidden sm:inline text-[#4C534B]">({user.roles.join(', ')})</span>
               </span>
             ) : isGuest ? (
-              <span className="font-medium text-[#7F631F] truncate">
-                Browsing as Guest
-              </span>
+              <span className="font-semibold text-[#745815]">Browsing as Guest</span>
             ) : (
               <span className="hidden sm:inline">Welcome to Jetly Reservation System</span>
             )}
@@ -63,20 +61,20 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      <div className="jetly-page-container h-16 flex items-center justify-between gap-4">
-        <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 group shrink-0">
-          <div className="w-9 h-9 rounded-full bg-[#103222] flex items-center justify-center text-[#D4B663] shadow-sm">
-            <Plane className="w-5 h-5 -rotate-12 group-hover:rotate-0 transition-transform" />
+      <div className="jetly-page-container h-16 sm:h-[70px] flex items-center justify-between gap-4">
+        <Link to="/" onClick={closeMenu} className="flex items-center gap-3 group shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[#0E2D1F] flex items-center justify-center text-[#E5C97B] shadow-sm">
+            <Plane className="w-5 h-5 -rotate-12 group-hover:rotate-0 transition-transform duration-200" />
           </div>
           <div>
-            <span className="font-display text-xl font-bold tracking-tight text-[#103222]">Jetly</span>
-            <span className="block text-[9px] uppercase tracking-[0.22em] text-[#9A7B2C] -mt-1">
+            <span className="font-display text-2xl font-extrabold tracking-tight text-[#0E2D1F]">Jetly</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#745815] -mt-1">
               Airlines Reservation
             </span>
           </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-7" aria-label="Main navigation">
+        <nav className="hidden md:flex items-center gap-6 lg:gap-8" aria-label="Main navigation">
           <NavLink to="/" end className={navClass}>
             Home
           </NavLink>
@@ -98,8 +96,8 @@ export const Navbar: React.FC = () => {
           )}
           {isStaff && (
             <NavLink to="/admin" className={navClass}>
-              <span className="inline-flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5 text-[#9A7B2C]" />
+              <span className="inline-flex items-center gap-1.5">
+                <Shield className="w-4 h-4 text-[#745815]" />
                 Admin Panel
               </span>
             </NavLink>
@@ -111,17 +109,17 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#D9CEB7] bg-white/90 text-xs font-semibold text-[#103222] hover:bg-[#F0EAD9] transition"
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-full border border-[#D8CEB4] bg-white text-sm font-semibold text-[#0E2D1F] hover:bg-[#EFE9DA] transition-colors active:scale-[0.98]"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
               Sign Out
             </button>
           ) : (
             <Link
               to="/login"
-              className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2 rounded-full jetly-gold-btn text-xs font-semibold tracking-wide"
+              className="hidden sm:inline-flex items-center gap-2 px-5 py-2 min-h-[40px] rounded-full jetly-gold-btn text-sm font-semibold tracking-wide"
             >
-              <UserIcon className="w-3.5 h-3.5" />
+              <UserIcon className="w-4 h-4" />
               Sign In / Register
             </Link>
           )}
@@ -131,7 +129,7 @@ export const Navbar: React.FC = () => {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle navigation menu"
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#D9CEB7] bg-white/90 text-[#103222] hover:bg-[#F0EAD9] transition"
+            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border border-[#D8CEB4] bg-white text-[#0E2D1F] hover:bg-[#EFE9DA] transition-colors active:scale-[0.98]"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -139,8 +137,8 @@ export const Navbar: React.FC = () => {
       </div>
 
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[#E6DEC8] bg-[#FAF7F0] shadow-lg">
-          <nav className="jetly-page-container py-3 space-y-1" aria-label="Mobile navigation">
+        <div className="md:hidden border-t border-[#E4DCC6] bg-[#FAF7F0] shadow-lg">
+          <nav className="jetly-page-container py-3 space-y-1.5" aria-label="Mobile navigation">
             <NavLink to="/" end className={mobileNavClass} onClick={closeMenu}>
               Home
             </NavLink>
@@ -162,16 +160,16 @@ export const Navbar: React.FC = () => {
             )}
             {isStaff && (
               <NavLink to="/admin" className={mobileNavClass} onClick={closeMenu}>
-                <Shield className="w-4 h-4 text-[#C6A44C]" />
+                <Shield className="w-4 h-4 text-[#745815]" />
                 Admin Panel
               </NavLink>
             )}
-            <div className="pt-2 mt-2 border-t border-[#E6DEC8]">
+            <div className="pt-2 mt-2 border-t border-[#E4DCC6]">
               {isAuthenticated ? (
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#D9CEB7] bg-white text-sm font-semibold text-[#103222]"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[#D8CEB4] bg-white text-base font-semibold text-[#0E2D1F]"
                 >
                   <LogOut className="w-4 h-4" />
                   Sign Out
@@ -180,7 +178,7 @@ export const Navbar: React.FC = () => {
                 <Link
                   to="/login"
                   onClick={closeMenu}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl jetly-gold-btn text-sm font-semibold"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl jetly-gold-btn text-base font-semibold"
                 >
                   <UserIcon className="w-4 h-4" />
                   Sign In / Register
