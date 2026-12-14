@@ -225,7 +225,7 @@ export const AdminBookingManagementPage: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="xl:col-span-4">
+                <div className="xl:col-span-3">
                   <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Flight and Route Schedule</label>
                   <select
                     value={selectedScheduleId}
@@ -255,21 +255,21 @@ export const AdminBookingManagementPage: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="xl:col-span-2">
+                <div className="xl:col-span-3 min-w-0">
                   <label className="block text-sm font-semibold text-[#2E3830] mb-1.5">Adults / Mode</label>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 min-w-0">
                     <input
                       type="number"
                       min={1}
                       max={9}
                       value={adultQty}
                       onChange={(e) => setAdultQty(Number(e.target.value))}
-                      className="font-mono-num w-16 px-2.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
+                      className="font-mono-num w-16 shrink-0 px-2.5 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px]"
                     />
                     <select
                       value={bookAction}
                       onChange={(e) => setBookAction(e.target.value as 'Buy' | 'Block')}
-                      className="flex-1 px-3 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px] bg-white"
+                      className="flex-1 min-w-0 px-3 py-2.5 min-h-[44px] rounded-xl border border-[#D8CEB4] text-[15px] bg-white"
                     >
                       <option value="Block">Hold</option>
                       <option value="Buy">Pay and Issue</option>

@@ -74,7 +74,7 @@ async function run() {
     await page.fill('input[placeholder="123"]', '123');
     await page.click('button[type="submit"]:has-text("Pay")');
 
-    const alertBox = page.locator('[role="alert"]');
+    const alertBox = page.locator('[role="alert"]').filter({ hasText: /declined/i }).first();
     await alertBox.waitFor({ state: 'visible', timeout: 15000 });
     const alertText = await alertBox.innerText();
     assert.ok(
