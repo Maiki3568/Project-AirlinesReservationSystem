@@ -257,6 +257,18 @@ public static class DbSeeder
         }
 
         await SeedFlightRangeAsync(db, new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 31), logger);
+        await SeedExtendedFlightRangeAsync(
+            db,
+            new DateOnly(2026, 12, 17),
+            new DateOnly(2026, 12, 31),
+            ["JT-301", "JT-315"],
+            logger);
+        await SeedExtendedFlightRangeAsync(
+            db,
+            new DateOnly(2027, 1, 1),
+            new DateOnly(2027, 2, 28),
+            ["JT-801", "JT-803", "JT-101", "JT-103"],
+            logger);
 
         if (!await db.Promotions.AnyAsync())
         {
@@ -453,33 +465,46 @@ public static class DbSeeder
             await db.Reservations.CountAsync());
     }
 
-    public static async Task SeedFlightRangeAsync(ArsDbContext db, DateOnly startDate, DateOnly endDate, ILogger? logger = null)
+    public static Task SeedFlightRangeAsync(ArsDbContext db, DateOnly startDate, DateOnly endDate, ILogger? logger = null)
     {
-        if (endDate < startDate)
+        return SeedExtendedFlightRangeAsync(
+            db,
+            startDate,
+            endDate,
+            [
+                "JT-801",
+                "JT-803",
+                "JT-805",
+                "JT-804",
+                "JT-802",
+                "JT-806",
+                "JT-101",
+                "JT-102",
+                "JT-103",
+                "JT-203",
+                "JT-501",
+                "JT-601"
+            ],
+            logger);
+    }
+
+    public static async Task SeedExtendedFlightRangeAsync(
+        ArsDbContext db,
+        DateOnly startDate,
+        DateOnly endDate,
+        string[] flightNumbers,
+        ILogger? logger = null)
+    {
+        if (endDate < startDate || flightNumbers.Length == 0)
         {
             return;
         }
 
         var nowUtc = DateTime.UtcNow;
-        var dailyFlightRotation = new[]
-        {
-            "JT-801",
-            "JT-803",
-            "JT-805",
-            "JT-804",
-            "JT-802",
-            "JT-806",
-            "JT-101",
-            "JT-102",
-            "JT-103",
-            "JT-203",
-            "JT-501",
-            "JT-601"
-        };
 
         var flights = await db.Flights
             .Include(f => f.Route)
-            .Where(f => dailyFlightRotation.Contains(f.FlightNumber))
+            .Where(f => flightNumbers.Contains(f.FlightNumber))
             .ToListAsync();
 
         var existingKeys = await db.FlightSchedules
@@ -605,6 +630,8 @@ public static class DbSeeder
             "JT-101" or "JT-102" => 400,
             "JT-103" => 460,
             "JT-203" or "JT-204" => 440,
+            "JT-301" or "JT-302" => 780,
+            "JT-315" or "JT-316" => 390,
             "JT-501" or "JT-502" => 350,
             "JT-601" or "JT-602" => 405,
             _ => (int)(Math.Max(1.5, Math.Round((double)distanceMiles / 520.0, 1)) * 60)
@@ -621,11 +648,13 @@ public static class DbSeeder
             "JT-803" => (3, 50),
             "JT-805" => (6, 45),
             "JT-804" => (7, 30),
+            "JT-301" => (9, 30),
             "JT-203" => (10, 0),
             "JT-802" => (11, 0),
             "JT-202" => (12, 0),
             "JT-806" => (12, 30),
             "JT-101" => (13, 0),
+            "JT-315" => (15, 0),
             "JT-103" => (18, 0),
             "JT-102" => (18, 30),
             "JT-201" => (21, 0),
