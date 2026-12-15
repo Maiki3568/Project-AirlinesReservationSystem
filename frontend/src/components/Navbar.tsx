@@ -1,19 +1,30 @@
-import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, Mail, MapPin, Menu, Plane, Shield, User as UserIcon, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, isGuest, isCustomer, isStaff, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingLogout, setPendingLogout] = useState(false);
+
+  useEffect(() => {
+    if (pendingLogout && location.pathname === '/') {
+      setPendingLogout(false);
+      logout();
+    }
+  }, [pendingLogout, location.pathname, logout]);
 
   const handleLogout = () => {
     setMobileMenuOpen(false);
-    navigate('/', { replace: true });
-    queueMicrotask(() => {
+    if (location.pathname === '/') {
       logout();
-    });
+      return;
+    }
+    setPendingLogout(true);
+    navigate('/', { replace: true });
   };
 
   const closeMenu = () => setMobileMenuOpen(false);
@@ -48,14 +59,21 @@ export const Navbar: React.FC = () => {
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {isAuthenticated && user ? (
-              <span className="font-medium text-[#0E2D1F] truncate max-w-[210px] sm:max-w-none">
-                Signed in as <strong>{user.firstName} {user.lastName}</strong>{' '}
+              <span key="auth-status" className="font-medium text-[#0E2D1F] truncate max-w-[210px] sm:max-w-none">
+                <span>Signed in as </span>
+                <strong>
+                  <span>{user.firstName}</span> <span>{user.lastName}</span>
+                </strong>{' '}
                 <span className="hidden sm:inline text-[#4C534B]">({user.roles.join(', ')})</span>
               </span>
             ) : isGuest ? (
-              <span className="font-semibold text-[#745815]">Browsing as Guest</span>
+              <span key="guest-status" className="font-semibold text-[#745815]">
+                <span>Browsing as Guest</span>
+              </span>
             ) : (
-              <span className="hidden sm:inline">Welcome to Jetly Reservation System</span>
+              <span key="anon-status" className="hidden sm:inline">
+                <span>Welcome to Jetly Reservation System</span>
+              </span>
             )}
           </div>
         </div>
@@ -76,51 +94,55 @@ export const Navbar: React.FC = () => {
 
         <nav className="hidden md:flex items-center gap-6 lg:gap-8" aria-label="Main navigation">
           <NavLink to="/" end className={navClass}>
-            Home
+            <span>Home</span>
           </NavLink>
           <NavLink to="/booking" className={navClass}>
-            Booking
+            <span>Booking</span>
           </NavLink>
           <NavLink to="/flight-details" className={navClass}>
-            Flight Details
+            <span>Flight Details</span>
           </NavLink>
           {isCustomer && (
-            <>
+            <span key="nav-customer" className="contents">
               <NavLink to="/my-bookings" className={navClass}>
-                My Bookings
+                <span>My Bookings</span>
               </NavLink>
               <NavLink to="/account" className={navClass}>
-                Account
+                <span>Account</span>
               </NavLink>
-            </>
+            </span>
           )}
           {isStaff && (
-            <NavLink to="/admin" className={navClass}>
-              <span className="inline-flex items-center gap-1.5">
-                <Shield className="w-4 h-4 text-[#745815]" />
-                Admin Panel
-              </span>
-            </NavLink>
+            <span key="nav-staff" className="contents">
+              <NavLink to="/admin" className={navClass}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Shield className="w-4 h-4 text-[#745815]" />
+                  <span>Admin Panel</span>
+                </span>
+              </NavLink>
+            </span>
           )}
         </nav>
 
         <div className="flex items-center gap-2.5">
           {isAuthenticated ? (
             <button
+              key="auth-signout"
               type="button"
               onClick={handleLogout}
               className="hidden sm:inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-full border border-[#D8CEB4] bg-white text-sm font-semibold text-[#0E2D1F] hover:bg-[#EFE9DA] transition-colors active:scale-[0.98]"
             >
               <LogOut className="w-4 h-4" />
-              Sign Out
+              <span>Sign Out</span>
             </button>
           ) : (
             <Link
+              key="anon-signin"
               to="/login"
               className="hidden sm:inline-flex items-center gap-2 px-5 py-2 min-h-[40px] rounded-full jetly-gold-btn text-sm font-semibold tracking-wide"
             >
               <UserIcon className="w-4 h-4" />
-              Sign In / Register
+              <span>Sign In / Register</span>
             </Link>
           )}
 
@@ -140,48 +162,52 @@ export const Navbar: React.FC = () => {
         <div className="md:hidden border-t border-[#E4DCC6] bg-[#FAF7F0] shadow-lg">
           <nav className="jetly-page-container py-3 space-y-1.5" aria-label="Mobile navigation">
             <NavLink to="/" end className={mobileNavClass} onClick={closeMenu}>
-              Home
+              <span>Home</span>
             </NavLink>
             <NavLink to="/booking" className={mobileNavClass} onClick={closeMenu}>
-              Booking
+              <span>Booking</span>
             </NavLink>
             <NavLink to="/flight-details" className={mobileNavClass} onClick={closeMenu}>
-              Flight Details
+              <span>Flight Details</span>
             </NavLink>
             {isCustomer && (
-              <>
+              <span key="mobile-nav-customer" className="contents">
                 <NavLink to="/my-bookings" className={mobileNavClass} onClick={closeMenu}>
-                  My Bookings
+                  <span>My Bookings</span>
                 </NavLink>
                 <NavLink to="/account" className={mobileNavClass} onClick={closeMenu}>
-                  Account
+                  <span>Account</span>
                 </NavLink>
-              </>
+              </span>
             )}
             {isStaff && (
-              <NavLink to="/admin" className={mobileNavClass} onClick={closeMenu}>
-                <Shield className="w-4 h-4 text-[#745815]" />
-                Admin Panel
-              </NavLink>
+              <span key="mobile-nav-staff" className="contents">
+                <NavLink to="/admin" className={mobileNavClass} onClick={closeMenu}>
+                  <Shield className="w-4 h-4 text-[#745815]" />
+                  <span>Admin Panel</span>
+                </NavLink>
+              </span>
             )}
             <div className="pt-2 mt-2 border-t border-[#E4DCC6]">
               {isAuthenticated ? (
                 <button
+                  key="mobile-auth-signout"
                   type="button"
                   onClick={handleLogout}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[#D8CEB4] bg-white text-base font-semibold text-[#0E2D1F]"
                 >
                   <LogOut className="w-4 h-4" />
-                  Sign Out
+                  <span>Sign Out</span>
                 </button>
               ) : (
                 <Link
+                  key="mobile-anon-signin"
                   to="/login"
                   onClick={closeMenu}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl jetly-gold-btn text-base font-semibold"
                 >
                   <UserIcon className="w-4 h-4" />
-                  Sign In / Register
+                  <span>Sign In / Register</span>
                 </Link>
               )}
             </div>
