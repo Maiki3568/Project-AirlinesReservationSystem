@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { CheckCircle2, Eye, EyeOff, Plane, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
+import { readPendingBooking } from '../utils/pendingBooking';
 
 export const LoginRegisterPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -51,9 +52,12 @@ export const LoginRegisterPage: React.FC = () => {
     setSubmitting(true);
     try {
       const u = await login(loginId.trim(), loginPassword);
+      const hasPendingBooking = Boolean(readPendingBooking());
       toast.success(`Welcome back, ${u.firstName} ${u.lastName}`);
       if (u.roles.includes('Administrator') || u.roles.includes('Clerk')) {
         navigate(redirectTo !== '/' ? redirectTo : '/admin');
+      } else if (redirectTo === '/booking' || hasPendingBooking) {
+        navigate('/booking', { replace: true });
       } else {
         navigate(redirectTo !== '/' ? redirectTo : '/my-bookings');
       }
@@ -84,8 +88,13 @@ export const LoginRegisterPage: React.FC = () => {
         userId: regForm.userId.trim(),
         preferredCardNumber: regForm.preferredCardNumber.replace(/\D+/g, ''),
       });
+      const hasPendingBooking = Boolean(readPendingBooking());
       toast.success('Account created! Your SkyMiles balance starts at 0.');
-      navigate(redirectTo !== '/' ? redirectTo : '/booking');
+      if (redirectTo === '/booking' || hasPendingBooking) {
+        navigate('/booking', { replace: true });
+      } else {
+        navigate(redirectTo !== '/' ? redirectTo : '/booking');
+      }
     } catch (err) {
       const msg = (err as Error).message;
       setError(msg);

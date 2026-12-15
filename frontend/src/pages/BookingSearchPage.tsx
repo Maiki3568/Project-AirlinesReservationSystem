@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -25,6 +25,12 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../context/AuthContext';
 import { flightApi } from '../services/flightApi';
 import { reservationApi } from '../services/reservationApi';
+import {
+  clearPendingBooking,
+  PendingBookingDraft,
+  readPendingBooking,
+  savePendingBooking,
+} from '../utils/pendingBooking';
 import {
   City,
   CityResolutionResult,
@@ -103,32 +109,129 @@ export const BookingSearchPage: React.FC = () => {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [createdReservation, setCreatedReservation] = useState<ReservationDetail | null>(null);
   const [eTicketTarget, setETicketTarget] = useState<ReservationDetail | null>(null);
+  const pendingDraftRef = useRef<PendingBookingDraft | null>(readPendingBooking());
+  const summaryRef = useRef<HTMLDivElement | null>(null);
+  const shouldScrollToSummary = useRef(false);
+  const restoredToastShown = useRef(false);
+
+  const persistCurrentDraft = () => {
+    if (!searchResult || !selectedOnward) return;
+    savePendingBooking({
+      originQuery,
+      destQuery,
+      originCity,
+      destCity,
+      tripType,
+      useDateRange,
+      departureDate,
+      departureDateEnd,
+      returnDate,
+      returnDateEnd,
+      cabinClassId,
+      smokingOptionId,
+      paxCounts,
+      searchResult,
+      selectedOnward,
+      selectedReturn,
+      selectedPromotionId,
+    });
+  };
 
   useEffect(() => {
+    const pending = pendingDraftRef.current;
+    if (pending) {
+      setOriginQuery(pending.originQuery);
+      setDestQuery(pending.destQuery);
+      setOriginCity(pending.originCity);
+      setDestCity(pending.destCity);
+      setTripType(pending.tripType);
+      setUseDateRange(pending.useDateRange);
+      setDepartureDate(pending.departureDate);
+      setDepartureDateEnd(pending.departureDateEnd);
+      setReturnDate(pending.returnDate);
+      setReturnDateEnd(pending.returnDateEnd);
+      setCabinClassId(pending.cabinClassId);
+      setSmokingOptionId(pending.smokingOptionId);
+      setPaxCounts(pending.paxCounts);
+      setSearchResult(pending.searchResult);
+      setSelectedOnward(pending.selectedOnward);
+      setSelectedReturn(pending.selectedReturn);
+      setSelectedPromotionId(pending.selectedPromotionId);
+    }
+
     Promise.all([flightApi.getReferenceData(), flightApi.getCities()])
       .then(([rd, cityList]) => {
         setRefData(rd);
         setCities(cityList);
-        const firstCabin = rd.cabinClasses[0]?.cabinClassId || 1;
-        const nonSmoking =
-          rd.smokingOptions.find((s) => s.code === 'NONSMOKING')?.smokingOptionId ||
-          rd.smokingOptions[0]?.smokingOptionId ||
-          1;
-        setCabinClassId(firstCabin);
-        setSmokingOptionId(nonSmoking);
-        const initialPax: Record<number, number> = {};
-        rd.passengerTypes.forEach((pt) => {
-          initialPax[pt.passengerTypeId] = pt.code === 'ADULT' ? 1 : 0;
-        });
-        setPaxCounts(initialPax);
+        if (!pending) {
+          const firstCabin = rd.cabinClasses[0]?.cabinClassId || 1;
+          const nonSmoking =
+            rd.smokingOptions.find((s) => s.code === 'NONSMOKING')?.smokingOptionId ||
+            rd.smokingOptions[0]?.smokingOptionId ||
+            1;
+          setCabinClassId(firstCabin);
+          setSmokingOptionId(nonSmoking);
+          const initialPax: Record<number, number> = {};
+          rd.passengerTypes.forEach((pt) => {
+            initialPax[pt.passengerTypeId] = pt.code === 'ADULT' ? 1 : 0;
+          });
+          setPaxCounts(initialPax);
 
-        const nyc = cityList.find((c) => c.cityName === 'New York') || null;
-        const lhr = cityList.find((c) => c.cityName === 'London') || null;
-        setOriginCity(nyc);
-        setDestCity(lhr);
+          const nyc = cityList.find((c) => c.cityName === 'New York') || null;
+          const lhr = cityList.find((c) => c.cityName === 'London') || null;
+          setOriginCity(nyc);
+          setDestCity(lhr);
+        }
       })
       .catch((err) => setError((err as Error).message));
   }, []);
+
+  useEffect(() => {
+    if ((!isAuthenticated || !isCustomer) && searchResult && selectedOnward) {
+      persistCurrentDraft();
+    } else if ((!isAuthenticated || !isCustomer) && searchResult && !selectedOnward) {
+      clearPendingBooking();
+    }
+  }, [
+    isAuthenticated,
+    isCustomer,
+    originQuery,
+    destQuery,
+    originCity,
+    destCity,
+    tripType,
+    useDateRange,
+    departureDate,
+    departureDateEnd,
+    returnDate,
+    returnDateEnd,
+    cabinClassId,
+    smokingOptionId,
+    paxCounts,
+    searchResult,
+    selectedOnward,
+    selectedReturn,
+    selectedPromotionId,
+  ]);
+
+  useEffect(() => {
+    if (isAuthenticated && isCustomer && pendingDraftRef.current && quote) {
+      pendingDraftRef.current = null;
+      clearPendingBooking();
+      shouldScrollToSummary.current = true;
+      if (!restoredToastShown.current) {
+        restoredToastShown.current = true;
+        toast.success('Restored your selected flight. Ready to complete booking.');
+      }
+    }
+  }, [isAuthenticated, isCustomer, quote]);
+
+  useEffect(() => {
+    if (quote && shouldScrollToSummary.current) {
+      shouldScrollToSummary.current = false;
+      summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [quote]);
 
   const maxAdvanceDays = Number(
     refData?.airlinePolicies.find((p) => p.policyKey === 'MaxAdvanceBookingDays')?.policyValue || '365'
@@ -191,6 +294,8 @@ export const BookingSearchPage: React.FC = () => {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
+    pendingDraftRef.current = null;
+    clearPendingBooking();
     setError(null);
     setCreatedReservation(null);
     setCheckoutHold(null);
@@ -256,6 +361,7 @@ export const BookingSearchPage: React.FC = () => {
 
   const handleCreateHold = async (forCheckout: boolean) => {
     if (!selectedOnward) return;
+    clearPendingBooking();
     setError(null);
     setCheckoutError(null);
     setCreatedReservation(null);
@@ -1019,7 +1125,7 @@ export const BookingSearchPage: React.FC = () => {
               )}
 
             {quote && (
-              <div className="jetly-card rounded-2xl p-6 space-y-5">
+              <div ref={summaryRef} className="jetly-card rounded-2xl p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-[#745815]">Fare and Policy Summary</p>
@@ -1088,6 +1194,8 @@ export const BookingSearchPage: React.FC = () => {
                         </p>
                         <Link
                           to="/login"
+                          state={{ from: '/booking' }}
+                          onClick={persistCurrentDraft}
                           className="w-full py-3 min-h-[44px] rounded-full jetly-gold-btn text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
                         >
                           <Plane className="w-4 h-4" />
