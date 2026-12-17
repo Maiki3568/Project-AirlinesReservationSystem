@@ -11,6 +11,10 @@ import { AuthProvider } from './context/AuthContext';
 import { BookingSearchPage } from './pages/BookingSearchPage';
 import { FlightDetailsPage } from './pages/FlightDetailsPage';
 import { HomePage } from './pages/HomePage';
+import { Contact } from './pages/Contact';
+import { About } from './pages/About';
+import { FAQs } from './pages/FAQs';
+import { Gallery } from './pages/Gallery';
 import { LoginRegisterPage } from './pages/LoginRegisterPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -39,6 +43,10 @@ export const App: React.FC = () => {
                     <Route path="/booking" element={<BookingSearchPage />} />
                     <Route path="/flight-details" element={<FlightDetailsPage />} />
                     <Route path="/flight-details/:scheduleId" element={<FlightDetailsPage />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="/about" element={<About />} />
+                    <Route path="/faqs" element={<FAQs />} />
+                    <Route path="/gallery" element={<Gallery />} />
                     <Route path="/404" element={<NotFoundPage />} />
                     <Route
                       path="/account"

@@ -66,7 +66,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3, .font-display {
+  h1,
+  h2,
+  h3,
+  .font-display {
     font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     letter-spacing: -0.02em;
     text-wrap: balance;
@@ -98,9 +101,11 @@
   0% {
     transform: translate3d(-16vw, 4vh, 0) rotate(-3deg) scale(0.95);
   }
+
   50% {
     transform: translate3d(46vw, -2vh, 0) rotate(-1deg) scale(1);
   }
+
   100% {
     transform: translate3d(114vw, -6vh, 0) rotate(-2deg) scale(0.97);
   }
@@ -110,6 +115,7 @@
   0% {
     transform: translate3d(112vw, 6vh, 0) rotate(176deg) scale(0.72);
   }
+
   100% {
     transform: translate3d(-18vw, -2vh, 0) rotate(178deg) scale(0.72);
   }
@@ -119,21 +125,27 @@
   0% {
     transform: translate3d(-6%, 0, 0);
   }
+
   50% {
     transform: translate3d(6%, 8px, 0);
   }
+
   100% {
     transform: translate3d(-6%, 0, 0);
   }
 }
 
 @keyframes jetly-jelly-float {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px) scale(1, 1);
   }
+
   35% {
     transform: translateY(-6px) scale(1.02, 0.98);
   }
+
   70% {
     transform: translateY(3px) scale(0.99, 1.01);
   }
@@ -160,6 +172,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-jetly-plane,
   .animate-jetly-plane-secondary,
   .animate-jetly-cloud,
@@ -242,4 +255,364 @@
   backdrop-filter: blur(6px);
   border: 1px solid #E4DCC6;
   box-shadow: 0 10px 28px -16px rgba(14, 45, 31, 0.1);
+}
+
+/* =================================
+   CLOUDS - CONTINUOUS LEFT TO RIGHT
+================================= */
+
+.cloud-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+
+  will-change: transform;
+  animation: cloud-move-right 50s linear infinite;
+}
+
+/* Cloud layer 1 */
+.cloud-layer-first {
+  left: -100%;
+}
+
+/* Cloud layer 2 */
+.cloud-layer-second {
+  left: 0;
+}
+
+@keyframes cloud-move-right {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+
+/* =================================
+   AIRPLANE - GENTLE VERTICAL FLOAT
+================================= */
+
+.plane-floating {
+  animation: plane-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes plane-float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  25% {
+    transform: translateY(-12px);
+  }
+
+  50% {
+    transform: translateY(-18px);
+  }
+
+  75% {
+    transform: translateY(-8px);
+  }
+}
+
+
+/* =================================
+   ACCESSIBILITY
+================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .cloud-layer,
+  .plane-floating {
+    animation: none;
+  }
+}
+
+
+/* ==========================================
+   JETLY FLIGHT SEARCH BAND
+========================================== */
+
+.jetly-flight-search-band {
+  isolation: isolate;
+  color: #ffffff;
+}
+
+/* Background dot patterns */
+
+.flight-pattern {
+  position: absolute;
+  z-index: -1;
+  width: 280px;
+  height: 280px;
+  pointer-events: none;
+  opacity: 0.15;
+
+  background-image: radial-gradient(circle,
+      #C9B66A 2px,
+      transparent 2.5px);
+
+  background-size: 15px 15px;
+  mask-image: radial-gradient(circle,
+      black 0%,
+      transparent 72%);
+  -webkit-mask-image: radial-gradient(circle,
+      black 0%,
+      transparent 72%);
+}
+
+.flight-pattern-left {
+  left: -75px;
+  bottom: -100px;
+  animation: pattern-float-left 12s ease-in-out infinite;
+}
+
+.flight-pattern-right {
+  right: -80px;
+  top: -100px;
+  animation: pattern-float-right 15s ease-in-out infinite;
+}
+
+/* Animated route decoration */
+
+.flight-route-decoration {
+  position: absolute;
+  z-index: -1;
+  width: 350px;
+  height: 350px;
+  right: 3%;
+  top: -10%;
+  opacity: 0.16;
+  pointer-events: none;
+
+  animation: route-float 9s ease-in-out infinite;
+}
+
+/* Decorative icons */
+
+.flight-decoration-icon {
+  position: absolute;
+  z-index: -1;
+  color: #B7A44D;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+.flight-decoration-icon svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.3;
+}
+
+.flight-icon-location {
+  right: 15%;
+  top: 25%;
+  animation: icon-float 5s ease-in-out infinite;
+}
+
+.flight-icon-plane {
+  right: 9%;
+  bottom: 20%;
+  transform: rotate(-15deg);
+  animation: icon-float 7s ease-in-out infinite;
+}
+
+/* ==========================================
+   INPUT FIELDS
+========================================== */
+
+.flight-input-label {
+  display: block;
+  margin-bottom: 9px;
+
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.flight-search-input {
+  width: 100%;
+  min-height: 58px;
+  padding: 0 20px;
+
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 5px;
+
+  outline: none;
+  background: rgba(4, 35, 20, 0.65);
+
+  color: #ffffff;
+  font-size: 15px;
+
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.flight-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.flight-search-input:focus {
+  border-color: #AA9637;
+  background: rgba(4, 35, 20, 0.85);
+  box-shadow: 0 0 0 3px rgba(170, 150, 55, 0.15);
+}
+
+.flight-search-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(1);
+  opacity: 0.8;
+}
+
+/* ==========================================
+   ACCOUNT BUTTONS
+========================================== */
+
+.flight-account-btn {
+  min-height: 44px;
+  padding: 11px 20px;
+  border-radius: 999px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  transition: all 0.25s ease;
+}
+
+.flight-account-primary {
+  color: #ffffff;
+  background: #AA9637;
+}
+
+.flight-account-primary:hover {
+  background: #BEA947;
+  transform: translateY(-2px);
+}
+
+.flight-account-secondary {
+  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.flight-account-secondary:hover {
+  color: #ffffff;
+  border-color: #AA9637;
+  background: rgba(170, 150, 55, 0.12);
+}
+
+.flight-account-active {
+  color: #153C27;
+  background: #E7D69A;
+  border: 1px solid #E7D69A;
+}
+
+/* ==========================================
+   BACKGROUND ANIMATIONS
+========================================== */
+
+@keyframes pattern-float-left {
+
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(12px, -15px);
+  }
+}
+
+@keyframes pattern-float-right {
+
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(-15px, 12px);
+  }
+}
+
+@keyframes route-float {
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-12px) rotate(2deg);
+  }
+}
+
+@keyframes icon-float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+  .flight-route-decoration {
+    width: 230px;
+    height: 230px;
+    right: -90px;
+    top: -40px;
+  }
+
+  .flight-pattern {
+    width: 200px;
+    height: 200px;
+  }
+
+  .flight-icon-location {
+    right: 12%;
+    top: 8%;
+  }
+
+  .flight-icon-plane {
+    right: 5%;
+    bottom: 8%;
+  }
+
+  .flight-account-btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .flight-pattern,
+  .flight-route-decoration,
+  .flight-decoration-icon {
+    animation: none !important;
+  }
 }

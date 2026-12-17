@@ -9,6 +9,7 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pendingLogout, setPendingLogout] = useState(false);
+  const [isPageOpen, setIsPageOpen] = useState(false);
 
   useEffect(() => {
     if (pendingLogout && location.pathname === '/') {
@@ -102,6 +103,37 @@ export const Navbar: React.FC = () => {
           <NavLink to="/flight-details" className={navClass}>
             <span>Flight Details</span>
           </NavLink>
+          
+<div className="relative group">
+  {/* Parent menu */}
+  <NavLink to="#" className={navClass}>
+    <span className="flex items-center gap-1">
+      Page
+      <span className="text-xs">⌄</span>
+    </span>
+  </NavLink>
+
+  {/* Dropdown menu */}
+  <div className="absolute left-0 top-full hidden group-hover:block w-44 pt-2 z-50">
+    <div className="bg-white shadow-lg rounded-md py-2">
+      <NavLink
+        to="/contact"
+        className="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+        Contact
+      </NavLink>
+      <NavLink to="/about" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+        About Us
+        </NavLink>
+        <NavLink to="/gallery" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+           Gallery
+       </NavLink>  
+      <NavLink to="/faqs" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+        FAQs
+      </NavLink>           
+    </div>
+  </div>
+</div>
+
           {isCustomer && (
             <span key="nav-customer" className="contents">
               <NavLink to="/my-bookings" className={navClass}>

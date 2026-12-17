@@ -3,27 +3,190 @@ import { Link } from 'react-router-dom';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#EFE9DA]/90 backdrop-blur border-t border-[#DFD5BC] mt-10">
-      <div className="jetly-page-container py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#4C534B]">
-        <div className="flex items-center gap-2.5 text-center sm:text-left">
-          <span className="font-display font-bold text-[#0E2D1F] text-base">Jetly</span>
-          <span>&copy; {new Date().getFullYear()} Airlines Reservation System. All rights reserved.</span>
+    <footer className="relative overflow-hidden bg-[#103A25] text-white border-t-2 border-[#A99B45]">
+
+    {/* Decorative background */}
+    <div className="absolute inset-0 pointer-events-none opacity-[0.08]">
+    <div className="absolute bottom-0 left-1/3
+  w-[35vw] aspect-[2/1]
+  rounded-full bg-[#B6A34B]
+  blur-[8vw]"
+/>    </div>
+
+    <div className="relative max-w-6xl mx-auto px-6 pt-20 pb-8">
+
+      {/* Main Footer */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+
+        {/* Brand */}
+        <div className="lg:col-span-5">
+          <Link to="/" className="inline-flex items-center gap-3 mb-6">
+            <div className="w-12 h-12 rounded-full border border-[#B6A34B] flex items-center justify-center">
+              <span className="text-[#B6A34B] text-2xl">✈</span>
+            </div>
+
+            <div>
+              <span className="text-3xl font-bold tracking-tight">
+                Jetly
+              </span>
+              <p className="text-[8px] tracking-[3px] text-[#B6A34B]">
+                PRIVATE & SKY
+              </p>
+            </div>
+          </Link>
+
+          <p className="max-w-sm text-base font-semibold leading-7 text-gray-200">
+            Your journey begins with us. Fly smarter,
+            travel farther and discover the world with Jetly.
+          </p>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-6">
-          <Link to="/" className="hover:text-[#0E2D1F] font-medium transition-colors py-1">
-            Home
-          </Link>
-          <Link to="/booking" className="hover:text-[#0E2D1F] font-medium transition-colors py-1">
-            Search Flights
-          </Link>
-          <Link to="/flight-details" className="hover:text-[#0E2D1F] font-medium transition-colors py-1">
-            Flight Lookup
-          </Link>
-          <Link to="/login" className="hover:text-[#0E2D1F] font-medium transition-colors py-1">
-            Member Access
-          </Link>
+
+        {/* Explore */}
+        <div className="lg:col-span-2">
+          <h3 className="text-base font-bold text-white mb-5">
+            Explore
+          </h3>
+
+          <ul className="space-y-3 text-sm text-gray-400">
+            <li>
+              <Link to="/" className="hover:text-[#B6A34B] transition-colors">
+                Home
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/gallery" className="hover:text-[#B6A34B] transition-colors">
+                Gallery
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/flight-details" className="hover:text-[#B6A34B] transition-colors">
+                Flight Detail
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/bookings" className="hover:text-[#B6A34B] transition-colors">
+                Booking
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        {/* Links */}
+        <div className="lg:col-span-2">
+          <h3 className="text-base font-bold text-white mb-5">
+            Links
+          </h3>
+
+          <ul className="space-y-3 text-sm text-gray-400">
+            <li>
+              <Link to="/about" className="hover:text-[#B6A34B] transition-colors">
+                About
+              </Link>
+            </li>
+
+            <li>
+              <Link to="/contact" className="hover:text-[#B6A34B] transition-colors">
+                Contact Us
+              </Link>
+            </li>
+
+            
+
+            <li>
+              <Link to="/faqs" className="hover:text-[#B6A34B] transition-colors">
+                FAQs
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        {/* Contact */}
+        <div className="lg:col-span-3">
+          <h3 className="text-base font-bold text-white mb-5">
+            Contact
+          </h3>
+
+          <ul className="space-y-4 text-sm text-gray-400">
+            <li className="flex items-start gap-3">
+              <span className="text-[#B6A34B]">☎</span>
+              <span>+84 24 1234 5678</span>
+            </li>
+
+            <li className="flex items-start gap-3">
+              <span className="text-[#B6A34B]">✉</span>
+              <span>concierge@jetly.com</span>
+            </li>
+
+            <li className="flex items-start gap-3">
+              <span className="text-[#B6A34B]">⌖</span>
+              <span>Hanoi, Vietnam</span>
+            </li>
+          </ul>
+        </div>
+
+      </div>
+
+      {/* Bottom Footer */}
+      <div className="border-t border-white/10 mt-20 pt-7">
+
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+
+          <p className="text-sm text-gray-400 text-center">
+            © 2026 Copyright by Jetly.com. All rights reserved.
+          </p>
+
+          {/* Social Media */}
+          <div className="flex items-center gap-3">
+
+            <a
+              href="https://facebook.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Facebook"
+              className="w-10 h-10 rounded-full bg-white/5 hover:bg-[#B6A34B] flex items-center justify-center transition-colors"
+            >
+              f
+            </a>
+
+            <a
+              href="https://x.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="X"
+              className="w-10 h-10 rounded-full bg-white/5 hover:bg-[#B6A34B] flex items-center justify-center transition-colors"
+            >
+              𝕏
+            </a>
+
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Instagram"
+              className="w-10 h-10 rounded-full bg-white/5 hover:bg-[#B6A34B] flex items-center justify-center transition-colors"
+            >
+              ◎
+            </a>
+
+            <a
+              href="https://linkedin.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="LinkedIn"
+              className="w-10 h-10 rounded-full bg-white/5 hover:bg-[#B6A34B] flex items-center justify-center transition-colors"
+            >
+              in
+            </a>
+
+          </div>
+
         </div>
       </div>
-    </footer>
+
+    </div>
+  </footer>
   );
 };
