@@ -1,3 +1,7 @@
+/**
+ * Safeguards Node DOM mutation methods against crashes caused by browser auto-translation extensions
+ * wrapping React-managed text nodes inside extra font elements.
+ */
 let patched = false;
 
 export function installDomMutationSafetyPatch(): void {

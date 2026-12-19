@@ -1,3 +1,4 @@
+// Reusable EF Core CRUD repository base for straightforward entity persistence.
 using System.Linq.Expressions;
 using Ars.Api.Data;
 using Ars.Api.Repositories.Interfaces;
@@ -5,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Repositories;
 
+/// <summary>
+/// Encapsulates standard EF Core DbSet operations for entities without custom eager-loading graphs.
+/// </summary>
 public class GenericRepository<T> : IGenericRepository<T> where T : class
 {
     protected readonly ArsDbContext _db;

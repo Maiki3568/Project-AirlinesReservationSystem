@@ -1,3 +1,6 @@
+/**
+ * API wrappers for Administrator and Clerk dashboards, fleet CRUD, manifests, reservations, users, and policies.
+ */
 import api from './api';
 import {
   AdminDashboard,

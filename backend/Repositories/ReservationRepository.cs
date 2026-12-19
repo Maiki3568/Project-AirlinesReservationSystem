@@ -1,3 +1,4 @@
+// Reservation query repository eager-loading customer, legs, schedules, routes, and payment ledger.
 using Ars.Api.Data;
 using Ars.Api.Models;
 using Ars.Api.Repositories.Interfaces;
@@ -5,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Repositories;
 
+/// <summary>
+/// Provides detailed reservation lookups by internal ID, PNR/blocking/cancellation code, or owner.
+/// </summary>
 public class ReservationRepository : IReservationRepository
 {
     private readonly ArsDbContext _db;

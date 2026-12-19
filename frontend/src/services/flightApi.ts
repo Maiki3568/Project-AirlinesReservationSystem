@@ -1,3 +1,6 @@
+/**
+ * API wrappers for city resolution, flight availability search, fare quoting, lookup, and reference data.
+ */
 import api from './api';
 import {
   City,

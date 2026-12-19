@@ -1,3 +1,4 @@
+// Authenticated customer profile endpoints for reading and updating personal details.
 using System.Security.Claims;
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
@@ -6,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers;
 
+/// <summary>
+/// Manages Customer-scoped profile routes under /api/profile.
+/// </summary>
 [ApiController]
 [Route("api/profile")]
 [Authorize(Roles = "Customer")]

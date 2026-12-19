@@ -1,3 +1,7 @@
+/**
+ * Clerk and Administrator booking desk supporting assisted holds, payment collection,
+ * and reservation cancellation with staff attribution.
+ */
 import React, { useEffect, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';

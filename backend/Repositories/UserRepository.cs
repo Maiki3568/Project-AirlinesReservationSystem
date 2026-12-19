@@ -1,3 +1,4 @@
+// User account lookup repository including role-table joins (Customer, Administrator, Clerk).
 using Ars.Api.Data;
 using Ars.Api.Models;
 using Ars.Api.Repositories.Interfaces;
@@ -5,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Repositories;
 
+/// <summary>
+/// Resolves user accounts by UserId or unique email while eagerly loading role records.
+/// </summary>
 public class UserRepository : IUserRepository
 {
     private readonly ArsDbContext _db;

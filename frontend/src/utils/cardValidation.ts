@@ -1,3 +1,7 @@
+/**
+ * Client-side card validation (Luhn check, brand detection, expiry, CVV) and idempotency key helpers.
+ * Mirrors backend SimulatedPaymentGateway rules without persisting raw card data.
+ */
 import { PaymentCardInput } from '../types';
 
 export type CardBrand = 'Visa' | 'Mastercard' | 'Amex' | 'Card';

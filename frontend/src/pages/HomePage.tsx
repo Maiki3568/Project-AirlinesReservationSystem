@@ -1,3 +1,6 @@
+/**
+ * Landing page presenting quick flight status lookup, guest/member entry actions, and active promotions.
+ */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';

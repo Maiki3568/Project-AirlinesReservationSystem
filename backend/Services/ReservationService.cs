@@ -1,3 +1,5 @@
+// Core reservation lifecycle service covering holds, idempotent payments, ticket issuance,
+// rescheduling with fare difference settlement, cancellations, refunds, and SkyMiles accrual.
 using System.Security.Cryptography;
 using Ars.Api.Data;
 using Ars.Api.DTOs;
@@ -10,6 +12,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Coordinates atomic seat reservations, gateway charges, e-ticket numbering, and policy-bound refunds.
+/// </summary>
 public class ReservationService : IReservationService
 {
     private readonly ArsDbContext _db;

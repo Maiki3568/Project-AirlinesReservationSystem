@@ -1,3 +1,6 @@
+/**
+ * Fixed full-viewport animated aviation backdrop shared across all routes with reduced-motion support.
+ */
 import React from 'react';
 
 export const GlobalAirplaneBackground: React.FC = () => {

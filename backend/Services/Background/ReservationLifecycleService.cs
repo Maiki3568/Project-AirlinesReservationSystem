@@ -1,9 +1,13 @@
+// Hosted background service periodically expiring overdue holds and releasing seats back to inventory.
 using Ars.Api.Data;
 using Ars.Api.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services.Background;
 
+/// <summary>
+/// Runs every minute to transition expired blocked holds to Expired and record 3-week reminder checks.
+/// </summary>
 public class ReservationLifecycleService : BackgroundService
 {
     private readonly IServiceProvider _services;

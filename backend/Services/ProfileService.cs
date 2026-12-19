@@ -1,9 +1,13 @@
+// Customer profile retrieval and update service enforcing masked card reference handling.
 using Ars.Api.DTOs;
 using Ars.Api.Repositories.Interfaces;
 using Ars.Api.Services.Interfaces;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Reads and updates authenticated customer profile details and SkyMiles balance view.
+/// </summary>
 public class ProfileService : IProfileService
 {
     private readonly IUserRepository _userRepo;

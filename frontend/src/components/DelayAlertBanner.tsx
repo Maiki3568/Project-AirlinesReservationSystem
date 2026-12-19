@@ -1,3 +1,6 @@
+/**
+ * High-contrast schedule disruption alert displaying original versus revised local flight times.
+ */
 import React from 'react';
 import { AlertTriangle, Clock } from 'lucide-react';
 

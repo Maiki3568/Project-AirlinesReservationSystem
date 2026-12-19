@@ -1,3 +1,6 @@
+/**
+ * Top-level React error boundary preventing full white-screen crashes on unexpected render errors.
+ */
 import React from 'react';
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
 

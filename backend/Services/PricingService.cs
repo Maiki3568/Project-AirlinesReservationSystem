@@ -1,3 +1,4 @@
+// Server-authoritative fare quoting, advance-purchase multipliers, promotions, and tax calculation.
 using Ars.Api.Data;
 using Ars.Api.DTOs;
 using Ars.Api.Repositories.Interfaces;
@@ -7,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Computes leg fares, promotion discounts, government taxes, estimated SkyMiles, and hold eligibility.
+/// </summary>
 public class PricingService : IPricingService
 {
     private readonly ArsDbContext _db;
@@ -33,6 +37,9 @@ public class PricingService : IPricingService
         return ComputeLegFare(inv.BaseFare, inv.FlightSchedule.FlightDate, passengers, rules, passengerTypes);
     }
 
+    /// <summary>
+    /// Builds a server-authoritative fare quote including discounts, taxes, SkyMiles, and hold eligibility.
+    /// </summary>
     public async Task<FlightQuoteResponseDto> CalculateQuoteAsync(FlightQuoteRequestDto dto)
     {
         var allIds = dto.OnwardInventoryIds.Concat(dto.ReturnInventoryIds).Distinct().ToList();
@@ -117,6 +124,9 @@ public class PricingService : IPricingService
         };
     }
 
+    /// <summary>
+    /// Applies promotional discount before government taxes using away-from-zero currency rounding.
+    /// </summary>
     public static (decimal DiscountAmount, decimal TaxAmount, decimal TotalAmount) ComputeTotals(
         decimal subtotal,
         decimal discountPercent,
@@ -129,6 +139,9 @@ public class PricingService : IPricingService
         return (discountAmount, taxAmount, totalAmount);
     }
 
+    /// <summary>
+    /// Multiplies base cabin fare by the advance-purchase rule and weighted passenger-type count.
+    /// </summary>
     public static decimal ComputeLegFare(
         decimal baseFare,
         DateOnly flightDate,

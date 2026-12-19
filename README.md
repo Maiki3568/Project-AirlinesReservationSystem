@@ -42,10 +42,13 @@
 ```text
 AirlinesReservationSystem_Project/
 ├── package.json                                 # Script chạy trực tiếp Backend + Frontend trên Terminal
-├── README.md                                    # Tài liệu hướng dẫn dự án
+├── README.md                                    # Tài liệu tổng quan dự án & kịch bản demo
+├── Installation_Guide.pdf                       # Hướng dẫn chi tiết tech stack, cài đặt, chạy & seed DB (English)
 ├── database/
 │   ├── 01_schema.sql                            # Script SQL Server tạo CSDL ARS và 20 bảng
-│   └── 02_seed.sql                              # Dữ liệu tham chiếu và dữ liệu mẫu ban đầu
+│   ├── 02_seed.sql                              # Dữ liệu tham chiếu và dữ liệu mẫu ban đầu
+│   ├── 03_seed_flights_nov_dec_2026.sql         # Seed lịch bay 01/11/2026 – 31/12/2026 (HAN/DAD/SGN/SIN)
+│   └── 04_seed_flights_dec2026_feb2027.sql      # Seed lịch bay mở rộng 17/12/2026 – 28/02/2027
 ├── backend/                                     # ASP.NET Core Web API (.NET 10.0)
 │   ├── Ars.Api.csproj
 │   ├── Program.cs                               # Cấu hình DI, JWT, CORS, Swagger, DB startup & logging
@@ -75,56 +78,13 @@ AirlinesReservationSystem_Project/
 
 ---
 
-## 4. Hướng dẫn cài đặt & Khởi chạy trên Terminal
+## 4. Hướng dẫn cài đặt & Khởi chạy
 
-### Yêu cầu môi trường
-- **.NET SDK 10.0** (`dotnet --list-sdks`)
-- **Node.js 20+** và **npm** (`node -v`, `npm -v`)
-- **Microsoft SQL Server** đang chạy trên máy (ví dụ `localhost` / `SQLEXPRESS` / `MSSQLLocalDB`)
+Toàn bộ yêu cầu môi trường, phiên bản thư viện, cấu hình `backend/appsettings.json` / `frontend/.env`, lệnh cài đặt và khởi chạy (chung hoặc tách riêng Backend/Frontend), cũng như hướng dẫn khởi tạo và xác minh dữ liệu mẫu (Database Seeding) đã được tách sang tài liệu tiếng Anh:
 
-### Bước 1: Clone repository & di chuyển vào thư mục dự án
-```bash
-git clone https://github.com/Maiki3568/Project-AirlinesReservationSystem.git
-cd Project-AirlinesReservationSystem
-```
+- **[Installation_Guide.pdf](./Installation_Guide.pdf)**
 
-### Bước 2: Cấu hình biến môi trường & chuỗi kết nối
-1. **Backend (`backend/appsettings.json`):**
-   ```powershell
-   copy backend\appsettings.Example.json backend\appsettings.json
-   ```
-   Cập nhật `ConnectionStrings:DefaultConnection` phù hợp với SQL Server của bạn (mặc định: `Server=localhost;Database=ARS;Trusted_Connection=True;TrustServerCertificate=True;`) và `Jwt:Key` (tối thiểu 32 ký tự).
-
-2. **Frontend (`frontend/.env`):**
-   ```powershell
-   copy frontend\.env.example frontend\.env
-   ```
-   Giá trị mặc định:
-   ```env
-   VITE_API_BASE_URL=http://localhost:5050/api
-   ```
-
-3. **Khởi tạo Database (tùy chọn thủ công hoặc tự động):**
-   - Cách 1 (tự động): Khi chạy Backend lần đầu, ứng dụng tự kiểm tra CSDL `ARS`, áp dụng EF Core Migration nếu chưa có bảng và tự động nạp dữ liệu mẫu qua `DbSeeder` (in log chi tiết ngay trên Terminal).
-   - Cách 2 (SQL Script): Chạy lần lượt `database/01_schema.sql` và `database/02_seed.sql` trong SSMS hoặc `sqlcmd`.
-
-### Bước 3: Cài đặt toàn bộ dependencies
-Tại thư mục gốc dự án, chạy lệnh:
-```bash
-npm run install:all
-```
-
-### Bước 4: Khởi chạy Backend & Frontend trực tiếp trên Terminal
-Chạy **cả Backend và Frontend trong cùng một cửa sổ Terminal**:
-```bash
-npm run dev
-```
-Hoặc chạy riêng từng dịch vụ trên Terminal nếu cần:
-- Chỉ chạy Backend: `npm run dev:backend`
-- Chỉ chạy Frontend: `npm run dev:frontend`
-- Build kiểm tra toàn bộ hệ thống: `npm run build`
-
-Sau khi khởi chạy thành công:
+Địa chỉ truy cập mặc định sau khi khởi chạy bằng `npm run dev`:
 - **Frontend:** `http://localhost:5173`
 - **Backend API:** `http://localhost:5050`
 - **Swagger UI:** `http://localhost:5050/swagger`
@@ -145,32 +105,8 @@ Sau khi khởi chạy thành công:
 
 ## Demo thanh toán
 
-### 1. Yêu cầu môi trường và cách chạy nhanh
-- **Yêu cầu:** `.NET SDK 10.0`, `Node.js 20+` + `npm`, Microsoft SQL Server (`localhost` / `SQLEXPRESS` / `MSSQLLocalDB`).
-- **Cài đặt dependencies:**
-  ```powershell
-  npm run install:all
-  ```
-- **Cấu hình Backend (`backend/appsettings.json`):**
-  ```powershell
-  copy backend\appsettings.Example.json backend\appsettings.json
-  ```
-  Chỉnh `ConnectionStrings:DefaultConnection` trỏ tới SQL Server thật và đặt `Jwt:Key` dài **từ 32 ký tự trở lên**.
-- **Cấu hình Frontend (`frontend/.env`):**
-  ```powershell
-  copy frontend\.env.example frontend\.env
-  ```
-  Giữ `VITE_API_BASE_URL=http://localhost:5050/api`.
-- **Tạo CSDL / Migration / Seed lịch bay (tùy chọn thủ công qua CLI):**
-  ```powershell
-  dotnet ef database update --project backend/Ars.Api.csproj
-  sqlcmd -S localhost -E -C -i database/03_seed_flights_nov_dec_2026.sql
-  ```
-  *(Lưu ý: khi chạy Backend qua `npm run dev`, `Program.cs` tự đồng bộ `__EFMigrationsHistory`, chạy `MigrateAsync()` và gọi `DbSeeder.SeedAsync` bao gồm lịch bay `01/11/2026 – 31/12/2026`.)*
-- **Khởi chạy cả Backend (`5050`) và Frontend (`5173`):**
-  ```powershell
-  npm run dev
-  ```
+### 1. Cài đặt và khởi chạy nhanh
+Xem hướng dẫn chi tiết (yêu cầu môi trường, cấu hình `backend/appsettings.json` & `frontend/.env`, khởi tạo migration và chạy đủ các script seed `01`–`04`) tại **[Installation_Guide.pdf](./Installation_Guide.pdf)**. Sau khi hoàn tất cấu hình, khởi chạy cả Backend (`5050`) và Frontend (`5173`) bằng lệnh `npm run dev` tại thư mục gốc.
 
 ### 2. Tài khoản demo và bảng thẻ test
 

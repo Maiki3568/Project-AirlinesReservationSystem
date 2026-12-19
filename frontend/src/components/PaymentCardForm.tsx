@@ -1,3 +1,6 @@
+/**
+ * Demo checkout card form with client-side Luhn, brand, expiry, and CVV validation plus per-attempt idempotency keys.
+ */
 import React, { useMemo, useState } from 'react';
 import { CreditCard, Lock, ShieldCheck } from 'lucide-react';
 import { PaymentCardInput } from '../types';

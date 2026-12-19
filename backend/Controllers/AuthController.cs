@@ -1,3 +1,4 @@
+// REST endpoints for customer registration, login, and current authenticated user lookup.
 using System.Security.Claims;
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
@@ -6,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers;
 
+/// <summary>
+/// Exposes JWT authentication routes under /api/auth.
+/// </summary>
 [ApiController]
 [Route("api/auth")]
 public class AuthController : ControllerBase

@@ -1,9 +1,13 @@
+// Public reference-data endpoints supplying cabins, smoking options, policies, and active promotions.
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers;
 
+/// <summary>
+/// Serves non-sensitive airline configuration and active promotional offers to client views.
+/// </summary>
 [ApiController]
 [Route("api")]
 public class PoliciesAndPromotionsController : ControllerBase

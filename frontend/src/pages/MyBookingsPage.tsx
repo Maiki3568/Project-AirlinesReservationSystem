@@ -1,3 +1,7 @@
+/**
+ * Customer trip management dashboard supporting ticket status lookup, hold payment, e-tickets,
+ * rescheduling with fare difference settlement, and policy-bound cancellations.
+ */
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, CheckCircle2, CreditCard, RefreshCw, Search, Ticket } from 'lucide-react';

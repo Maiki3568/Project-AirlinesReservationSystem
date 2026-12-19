@@ -1,8 +1,13 @@
+// Entity Framework Core DbContext defining the ARS schema, constraints, indexes,
+// and concurrency tokens matching database/01_schema.sql.
 using Ars.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Data;
 
+/// <summary>
+/// Provides access to the 20 normalized ARS tables and enforces relational invariants via Fluent API.
+/// </summary>
 public class ArsDbContext : DbContext
 {
     public ArsDbContext(DbContextOptions<ArsDbContext> options) : base(options)

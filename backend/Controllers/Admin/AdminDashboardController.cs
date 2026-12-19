@@ -1,3 +1,4 @@
+// Staff analytics dashboard and Administrator-only lifecycle job trigger endpoints.
 using Ars.Api.DTOs;
 using Ars.Api.Services.Background;
 using Ars.Api.Services.Interfaces;
@@ -6,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers.Admin;
 
+/// <summary>
+/// Exposes operational KPI metrics and manual hold-expiry job execution under /api/admin.
+/// </summary>
 [ApiController]
 [Route("api/admin")]
 public class AdminDashboardController : ControllerBase

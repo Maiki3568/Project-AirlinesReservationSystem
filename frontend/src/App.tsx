@@ -1,3 +1,6 @@
+/**
+ * Root application shell defining motion configuration, providers, layout chrome, and role-gated routes.
+ */
 import React from 'react';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';

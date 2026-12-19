@@ -1,3 +1,6 @@
+/**
+ * Application bootstrap installing DOM mutation safeguards before mounting the React root.
+ */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { installDomMutationSafetyPatch } from './utils/domPatch';

@@ -1,3 +1,6 @@
+/**
+ * Electronic ticket receipt modal rendered strictly for Confirmed reservations with an issued ticket number.
+ */
 import React from 'react';
 import { CheckCircle2, Plane, Printer } from 'lucide-react';
 import {

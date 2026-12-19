@@ -1,3 +1,4 @@
+// Staff endpoints for listing accounts, provisioning Admin/Clerk accounts, and updating role assignments.
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -5,6 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers.Admin;
 
+/// <summary>
+/// Exposes user directory and Administrator-restricted role management routes under /api/admin/users.
+/// </summary>
 [ApiController]
 [Route("api/admin/users")]
 [Authorize(Roles = "Administrator,Clerk")]

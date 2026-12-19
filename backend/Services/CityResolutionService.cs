@@ -1,3 +1,4 @@
+// City disambiguation and nearest-served-hub lookup using reference coordinates and Haversine distance.
 using Ars.Api.Data;
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
@@ -6,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Resolves ambiguous city names by region/country and suggests closest served airports for unserved cities.
+/// </summary>
 public class CityResolutionService : ICityResolutionService
 {
     private readonly ArsDbContext _db;

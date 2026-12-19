@@ -1,3 +1,6 @@
+/**
+ * Fallback 404 page handling unknown URLs and missing flight schedule or reservation resources.
+ */
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';

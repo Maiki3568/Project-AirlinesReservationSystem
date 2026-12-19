@@ -1,3 +1,4 @@
+// Customer-scoped reservation lifecycle endpoints (hold, pay, reschedule, cancel, status lookup).
 using System.Security.Claims;
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
@@ -6,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers;
 
+/// <summary>
+/// Exposes authenticated customer booking and payment settlement routes under /api/reservations.
+/// </summary>
 [ApiController]
 [Route("api/reservations")]
 [Authorize(Roles = "Customer")]

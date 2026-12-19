@@ -1,3 +1,4 @@
+// Flight availability search and public schedule lookup orchestration service.
 using Ars.Api.Data;
 using Ars.Api.DTOs;
 using Ars.Api.Repositories.Interfaces;
@@ -7,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Validates search constraints, delegates itinerary graph search, and maps flight schedule details.
+/// </summary>
 public class FlightService : IFlightService
 {
     private readonly ArsDbContext _db;

@@ -1,3 +1,7 @@
+/**
+ * Staff operations console managing schedules, flights, routes, cities, seat inventory tiers,
+ * last-minute schedule changes, and per-flight passenger manifests.
+ */
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Edit3, Plus, Search, Sliders, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';

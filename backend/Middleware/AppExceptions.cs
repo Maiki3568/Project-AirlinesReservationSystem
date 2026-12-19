@@ -1,5 +1,9 @@
+// Domain-specific exception types translated into explicit HTTP status responses by middleware.
 namespace Ars.Api.Middleware;
 
+/// <summary>
+/// Raised when a payment gateway charge is declined, mapped to HTTP 402 Payment Required.
+/// </summary>
 public class PaymentFailedException : Exception
 {
     public string FailureReason { get; }

@@ -1,3 +1,4 @@
+// Read queries for flight schedules and seat inventories with full route and city graphs.
 using Ars.Api.Data;
 using Ars.Api.Models;
 using Ars.Api.Repositories.Interfaces;
@@ -5,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Repositories;
 
+/// <summary>
+/// Loads bookable schedules and seat tiers, filtering out cancelled, departed, arrived, or past flights.
+/// </summary>
 public class FlightRepository : IFlightRepository
 {
     private readonly ArsDbContext _db;

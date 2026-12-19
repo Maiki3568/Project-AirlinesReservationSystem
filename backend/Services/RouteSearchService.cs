@@ -1,3 +1,4 @@
+// Direct and multi-leg connecting itinerary builder with layover and local timezone projections.
 using Ars.Api.Data;
 using Ars.Api.DTOs;
 using Ars.Api.Models;
@@ -7,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Finds direct flights first and falls back to connecting multi-hop itineraries within allowed layover windows.
+/// </summary>
 public class RouteSearchService : IRouteSearchService
 {
     private readonly ArsDbContext _db;

@@ -1,3 +1,4 @@
+// Administrator-only endpoints configuring pricing multipliers, refund schedules, airline rules, and promotions.
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -5,6 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers.Admin;
 
+/// <summary>
+/// Exposes CRUD routes for business policy parameters under /api/admin.
+/// </summary>
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "Administrator")]

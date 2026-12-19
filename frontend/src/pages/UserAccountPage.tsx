@@ -1,3 +1,6 @@
+/**
+ * Customer account overview displaying the SkyMiles membership balance/tier, upcoming flights, and profile editor.
+ */
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, CheckCircle2, Plane, Save } from 'lucide-react';

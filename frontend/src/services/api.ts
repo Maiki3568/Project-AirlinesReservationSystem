@@ -1,3 +1,6 @@
+/**
+ * Shared Axios client attaching bearer tokens and normalizing API and payment gateway failures into ApiError.
+ */
 import axios from 'axios';
 
 export class ApiError extends Error {

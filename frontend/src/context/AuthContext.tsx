@@ -1,3 +1,6 @@
+/**
+ * Authentication context managing JWT storage, role flags, Guest mode, and session lifecycle.
+ */
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authApi } from '../services/authApi';
 import { RegisterRequest, UserInfo } from '../types';

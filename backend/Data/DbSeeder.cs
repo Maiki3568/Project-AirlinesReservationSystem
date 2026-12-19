@@ -1,3 +1,5 @@
+// Idempotent database seeder initializing reference tables, policies, cities, routes,
+// multi-month flight schedules, seat inventories, demo accounts, and sample bookings.
 using Ars.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +7,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Ars.Api.Data;
 
+/// <summary>
+/// Seeds baseline reference data and repeatable date-range flight rotations without creating duplicates.
+/// </summary>
 public static class DbSeeder
 {
     public static async Task SeedAsync(ArsDbContext db, ILogger? logger = null)
@@ -488,6 +493,10 @@ public static class DbSeeder
             logger);
     }
 
+    /// <summary>
+    /// Seeds schedules and 6-tier seat inventories for the specified flight rotation across a date range.
+    /// Re-running skips existing (FlightId, FlightDate) pairs and normalizes stale past Scheduled rows.
+    /// </summary>
     public static async Task SeedExtendedFlightRangeAsync(
         ArsDbContext db,
         DateOnly startDate,

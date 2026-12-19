@@ -1,3 +1,6 @@
+/**
+ * Administrator user directory for creating staff accounts and toggling Clerk/Administrator roles.
+ */
 import React, { useEffect, useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { toast } from 'sonner';

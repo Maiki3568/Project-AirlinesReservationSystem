@@ -1,3 +1,4 @@
+// Staff booking desk endpoints enabling Administrators and Clerks to view, create, collect payment, or cancel tickets.
 using System.Security.Claims;
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
@@ -6,6 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers.Admin;
 
+/// <summary>
+/// Exposes assisted booking operations under /api/admin/reservations with staff audit attribution.
+/// </summary>
 [ApiController]
 [Route("api/admin/reservations")]
 [Authorize(Roles = "Administrator,Clerk")]

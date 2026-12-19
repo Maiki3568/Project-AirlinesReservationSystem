@@ -1,10 +1,18 @@
+// Demo payment gateway performing Luhn, card-brand, expiry, and CVV validation without storing raw PAN/CVV.
 using System.Security.Cryptography;
 using Ars.Api.Services.Interfaces;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Simulates card authorization responses using deterministic test card numbers for local development.
+/// </summary>
 public class SimulatedPaymentGateway : IPaymentGateway
 {
+    /// <summary>
+    /// Validates card details and simulates approve/decline outcomes for demo test cards.
+    /// Never persists or logs full card numbers or CVV values.
+    /// </summary>
     public Task<PaymentGatewayResult> ChargeAsync(PaymentGatewayRequest request, CancellationToken ct = default)
     {
         if (request.Amount <= 0m)

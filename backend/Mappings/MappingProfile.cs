@@ -1,9 +1,13 @@
+// AutoMapper configuration translating EF Core domain entities to API DTOs.
 using Ars.Api.DTOs;
 using Ars.Api.Models;
 using AutoMapper;
 
 namespace Ars.Api.Mappings;
 
+/// <summary>
+/// Defines entity-to-DTO projections for reference data, routes, flights, and payments.
+/// </summary>
 public class MappingProfile : Profile
 {
     public MappingProfile()

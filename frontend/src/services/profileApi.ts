@@ -1,3 +1,6 @@
+/**
+ * API wrappers for reading and updating the authenticated customer's profile.
+ */
 import api from './api';
 import { CustomerProfile, UpdateProfileRequest } from '../types';
 

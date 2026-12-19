@@ -1,3 +1,4 @@
+// Staff endpoints for city, route, flight, schedule, seat inventory, and passenger manifest management.
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -5,6 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers.Admin;
 
+/// <summary>
+/// Restricts read/manifest actions to Administrator/Clerk and mutations to Administrator.
+/// </summary>
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "Administrator,Clerk")]

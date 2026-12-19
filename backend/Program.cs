@@ -1,3 +1,5 @@
+// Application entry point configuring DI, JWT authentication, CORS, Swagger,
+// database migration synchronization, and background reservation lifecycle hosting.
 using System.Text;
 using Ars.Api.Data;
 using Ars.Api.Mappings;

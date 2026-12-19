@@ -1,3 +1,7 @@
+/**
+ * Administrator configuration page for airline parameters, dynamic pricing rules,
+ * cancellation refund tiers, and promotional campaigns.
+ */
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { AdminSidebar } from '../../components/AdminSidebar';

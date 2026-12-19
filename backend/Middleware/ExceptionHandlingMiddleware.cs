@@ -1,9 +1,13 @@
+// Global ASP.NET Core exception middleware converting domain and database errors into JSON responses.
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Middleware;
 
+/// <summary>
+/// Intercepts unhandled exceptions and maps payment, validation, auth, and concurrency failures to HTTP codes.
+/// </summary>
 public class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;

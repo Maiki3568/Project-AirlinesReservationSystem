@@ -1,3 +1,6 @@
+/**
+ * API wrappers for customer hold creation, idempotent payment, rescheduling, cancellation, and status checks.
+ */
 import api from './api';
 import { CancelPreview, PassengerCount, PaymentCardInput, ReservationDetail } from '../types';
 

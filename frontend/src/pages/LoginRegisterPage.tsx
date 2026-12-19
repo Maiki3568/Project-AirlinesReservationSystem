@@ -1,3 +1,6 @@
+/**
+ * Combined login and customer registration page with pending guest booking restoration redirects.
+ */
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';

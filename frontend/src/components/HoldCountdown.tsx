@@ -1,3 +1,6 @@
+/**
+ * Live countdown badge tracking remaining payment time before an unpaid seat hold expires.
+ */
 import React, { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 

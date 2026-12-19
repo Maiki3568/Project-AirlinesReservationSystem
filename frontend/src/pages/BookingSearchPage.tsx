@@ -1,3 +1,7 @@
+/**
+ * Core flight search, city disambiguation, itinerary selection, fare quote, hold, checkout,
+ * and guest-to-member draft restoration page.
+ */
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -214,6 +218,7 @@ export const BookingSearchPage: React.FC = () => {
     selectedPromotionId,
   ]);
 
+  // Clear the saved guest draft only after Customer auth and quote recalculation finish.
   useEffect(() => {
     if (isAuthenticated && isCustomer && pendingDraftRef.current && quote) {
       pendingDraftRef.current = null;

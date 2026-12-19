@@ -1,3 +1,4 @@
+// Authentication service handling registration, password hashing, and JWT issuance.
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -11,6 +12,9 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Manages customer registration, credential verification, and role-scoped JWT token generation.
+/// </summary>
 public class AuthService : IAuthService
 {
     private readonly ArsDbContext _db;

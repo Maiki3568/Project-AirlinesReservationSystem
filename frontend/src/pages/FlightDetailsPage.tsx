@@ -1,3 +1,6 @@
+/**
+ * Public flight schedule lookup page displaying local departure/arrival times, disruption alerts, and seat tiers.
+ */
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Clock, Plane, Search } from 'lucide-react';

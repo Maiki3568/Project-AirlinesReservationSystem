@@ -1,3 +1,6 @@
+/**
+ * Consistent status pill component mapping reservation, payment, and flight states to accessible colors and icons.
+ */
 import React from 'react';
 import {
   AlertTriangle,

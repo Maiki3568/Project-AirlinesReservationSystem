@@ -1,9 +1,13 @@
+// Public city catalog and smart city disambiguation / nearest-hub lookup endpoints.
 using Ars.Api.DTOs;
 using Ars.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Ars.Api.Controllers;
 
+/// <summary>
+/// Exposes served city queries and fuzzy/regional resolution routes under /api/cities.
+/// </summary>
 [ApiController]
 [Route("api/cities")]
 public class CitiesController : ControllerBase

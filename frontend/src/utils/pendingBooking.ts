@@ -1,3 +1,6 @@
+/**
+ * Session-scoped draft persistence allowing guests who select a flight to resume booking after login.
+ */
 import {
   City,
   FlightSearchResponse,

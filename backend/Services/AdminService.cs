@@ -1,3 +1,5 @@
+// Administrative and clerk operations service for analytics, schedules, seat inventory,
+// passenger manifests, staff booking-on-behalf, users/roles, policies, and promotions.
 using Ars.Api.Data;
 using Ars.Api.DTOs;
 using Ars.Api.Models;
@@ -9,6 +11,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ars.Api.Services;
 
+/// <summary>
+/// Implements operational dashboards, flight/route CRUD, manifest queries, and business-rule management.
+/// </summary>
 public class AdminService : IAdminService
 {
     private readonly ArsDbContext _db;

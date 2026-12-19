@@ -1,3 +1,6 @@
+/**
+ * API wrappers for login, customer registration, and current session lookup.
+ */
 import api from './api';
 import { AuthResponse, RegisterRequest, UserInfo } from '../types';
 

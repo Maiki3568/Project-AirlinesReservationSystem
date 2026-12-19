@@ -1,3 +1,6 @@
+/**
+ * Persistent top navigation bar with role-aware links, mobile drawer, and race-free sign-out flow.
+ */
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, Mail, MapPin, Menu, Plane, Shield, User as UserIcon, X } from 'lucide-react';
@@ -11,6 +14,7 @@ export const Navbar: React.FC = () => {
   const [pendingLogout, setPendingLogout] = useState(false);
   const [isPageOpen, setIsPageOpen] = useState(false);
 
+  // Defer auth clearing until React Router commits '/' so ProtectedRoute does not redirect to /login.
   useEffect(() => {
     if (pendingLogout && location.pathname === '/') {
       setPendingLogout(false);

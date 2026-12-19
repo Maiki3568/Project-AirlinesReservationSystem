@@ -1,3 +1,7 @@
+/**
+ * Administrator and Clerk operational analytics dashboard showing KPIs, Recharts route volume,
+ * fleet reliability, upcoming schedules, and manual lifecycle job trigger controls.
+ */
 import React, { useEffect, useState } from 'react';
 import { Activity, DollarSign, Plane, Play, Users } from 'lucide-react';
 import {
