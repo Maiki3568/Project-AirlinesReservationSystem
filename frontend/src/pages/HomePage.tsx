@@ -55,8 +55,8 @@ interface Destination {
 const DESTINATIONS: Destination[] = [
   { id: 'SGN', city: 'Ho Chi Minh City', country: 'Vietnam', image: img(1), rating: 4, fromPrice: 79 },
   { id: 'DAD', city: 'Da Nang', country: 'Vietnam', image: img(2), rating: 5, fromPrice: 65 },
-  { id: 'BKK', city: 'Bangkok', country: 'Thailand', image: img(3), rating: 4.5, fromPrice: 129 },
-  { id: 'SIN', city: 'Singapore', country: 'Singapore', image: img(4), rating: 5, fromPrice: 149 },
+  { id: 'BKK', city: 'New York', country: 'USA', image: img(3), rating: 4.5, fromPrice: 129 },
+  { id: 'SIN', city: 'Tokyo', country: 'Japan', image: img(4), rating: 5, fromPrice: 149 },
 ];
 
 interface FlightDeal {
@@ -867,7 +867,7 @@ max-md:opacity-80
                   <p className="text-sm text-[#4C534B] leading-relaxed flex-1">{deal.description}</p>
 
                   <Link
-                    to={`/flight-details?flightNumber=${encodeURIComponent(deal.id)}&flightDate=${flightDate}`}
+                    to="/booking"
                     className="mt-2 inline-flex items-center justify-center gap-2 min-h-[48px] rounded-full border border-[#E4DCC6] bg-white text-[#173D2C] text-sm font-bold hover:bg-[#0E2D1F] hover:text-white hover:border-[#0E2D1F] transition-all"
                   >
                     Book Now <ArrowRight className="w-4 h-4" />

@@ -119,6 +119,34 @@ const GALLERY_ITEMS: GalleryItem[] = [
     categoryLabel: 'Sky Views',
     span: 'medium',
   },
+  {
+    id: 10,
+    src: '/assets/ảnh10.jpg',
+    alt: 'Aircraft soaring above sunset clouds',
+    title: 'Above the Evening Sky',
+    category: 'cabins',
+    categoryLabel: 'Cabins',
+    span: 'normal',
+  },
+ 
+  {
+    id: 11,
+    src: '/assets/ảnh11.jpg',
+    alt: 'Aerial view of a coastal destination',
+    title: 'Morning Horizon',
+    category: 'aircraft',
+    categoryLabel: 'Aircraft',
+    span: 'normal',
+  },
+  {
+    id: 12,
+    src: '/assets/ảnh12.jpg',
+    alt: 'Business class lounge and seating',
+    title: 'Signature Cabin Experience',
+    category: 'destinations',
+    categoryLabel: 'Destinations',
+    span: 'normal',
+  },
 ];
 
 const getSpanClass = (span: ItemSpan): string => {

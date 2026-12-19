@@ -1,5 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { LogOut, Mail, MapPin, Menu, Plane, Shield, User as UserIcon, X } from 'lucide-react';
+
 
 export const Footer: React.FC = () => {
   return (
@@ -20,17 +22,17 @@ export const Footer: React.FC = () => {
 
         {/* Brand */}
         <div className="lg:col-span-5">
-          <Link to="/" className="inline-flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-full border border-[#B6A34B] flex items-center justify-center">
-              <span className="text-[#B6A34B] text-2xl">✈</span>
-            </div>
+          <Link to="/" className="flex items-center gap-3 group shrink-0 gap-3 mb-6">
+            <div className="w-13 h-13 rounded-full bg-[#0E2D1F] flex items-center justify-center text-[#E5C97B] shadow-sm">
+                        <Plane className="w-5 h-5 -rotate-12 group-hover:rotate-0 transition-transform duration-200" />
+                      </div>
 
             <div>
               <span className="text-3xl font-bold tracking-tight">
                 Jetly
               </span>
-              <p className="text-[8px] tracking-[3px] text-[#B6A34B]">
-                PRIVATE & SKY
+              <p className="text-[10px] tracking-[3px] text-[#B6A34B]">
+              Airlines Reservation
               </p>
             </div>
           </Link>
